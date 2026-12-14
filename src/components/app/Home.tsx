@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { LayoutGrid } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import GridViewOverlayHost from '../../library/app/GridViewOverlayHost';
 import LibraryAccountHost from '../../library/app/LibraryAccountHost';
 import { resolveLibrarySurface } from '../../library/registry';
@@ -23,6 +25,7 @@ type AppHomeProps = {
 
 const Home: React.FC<AppHomeProps> = ({ model, isHomeFullyHidden, isInteractive = true }) => {
     countRender('Home');
+    const { t } = useTranslation();
     // 模组的首页页面：外壳只订阅生成扩展页签必需的条目与选中态；页面自己要的订阅随 FoliumHomePage 挂载。
     const { extraTabs, activeEntry } = useFoliumHomeNavigation();
     // 只在切换 suite 时变（开发版浮层）；同一个回退结果是同一个组件，首页不会因此重新挂载。
@@ -73,6 +76,18 @@ const Home: React.FC<AppHomeProps> = ({ model, isHomeFullyHidden, isInteractive 
                     )}
                 </GridViewOverlayHost>
             </div>
+            {/* 队列拼贴（Lattice）入口：主页右上角、搜索按钮左侧，点进去看播放队列拼贴。 */}
+            {isInteractive && !activeEntry && model.surfaceProps.onOpenLattice && (
+                <button
+                    type="button"
+                    onClick={() => model.surfaceProps.onOpenLattice?.()}
+                    title={t('libraryBravais.helpLattice')}
+                    aria-label={t('libraryBravais.helpLattice')}
+                    className="absolute right-20 top-5 z-[70] flex h-10 w-10 items-center justify-center rounded-full bg-black/10 text-current backdrop-blur-md transition hover:bg-black/20 dark:bg-white/10 dark:hover:bg-white/20"
+                >
+                    <LayoutGrid size={20} />
+                </button>
+            )}
             {activeEntry && (
                 <FoliumHomePage entry={activeEntry} extraTabs={extraTabs}
                     account={model.account} surfaceProps={model.surfaceProps} />
