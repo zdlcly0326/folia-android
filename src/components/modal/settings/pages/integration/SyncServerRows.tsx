@@ -46,6 +46,9 @@ export const SyncServerRows: React.FC = () => {
                         placeholder={t('options.r2SyncTokenPlaceholder')}
                     />
                 </Row>
+                <Row sub option={O.syncAutoStartup} hint={t('options.r2SyncAutoStartupDesc')}>
+                    <Toggle checked={sync.draft.autoSyncOnStartup} onChange={autoSyncOnStartup => sync.update({ autoSyncOnStartup })} />
+                </Row>
                 <Row sub label={<Status tone={sync.statusTone}>{sync.statusText}</Status>}>
                     <Button onClick={() => void sync.syncThemes()} disabled={cannotSync}>
                         {sync.action === 'syncing' ? t('options.r2SyncSyncing') : t('options.r2SyncNow')}
