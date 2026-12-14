@@ -35,6 +35,7 @@ import {
 } from './themeControllerState';
 import { getPlaybackSongKey } from '../utils/appPlaybackGuards';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
+import { useAiGenerationSettingsStore } from '../stores/useAiGenerationSettingsStore';
 import { setStatusMessage as setStatusMsg } from '../stores/useStatusMessageStore';
 import { endThemeOverrideForUserChoice, useThemeOverrideStore } from '../stores/useThemeOverrideStore';
 import { useStableCallbacks } from './useStableCallbacks';
