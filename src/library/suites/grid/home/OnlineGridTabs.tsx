@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Disc3, ListMusic, Radio } from 'lucide-react';
+import { Compass, Disc3, LayoutGrid, ListMusic, Radio } from 'lucide-react';
 import type { LibraryHomeGroupView, LibraryHomeOnlineTab, LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { DesktopGrid3DAction } from './DesktopGrid3DSurface';
 import { GridViewTabs } from './GridViewTabs';
@@ -22,9 +22,10 @@ export const buildOnlineGridTabs = (
     group: LibraryHomeGroupView | undefined,
     active: LibraryHomeTabKey,
     onSelect: (tab: LibraryHomeTabKey) => void,
+    lattice?: { label: string; open: () => void } | null,
 ): DesktopGrid3DAction[] => {
     if (!group || group.tabs.length < 2) return [];
-    return group.tabs.map(tab => ({
+    const tabs: DesktopGrid3DAction[] = group.tabs.map(tab => ({
         id: tab.key,
         label: tab.label,
         icon: ONLINE_TAB_ICONS[tab.key as LibraryHomeOnlineTab],
@@ -33,6 +34,17 @@ export const buildOnlineGridTabs = (
         title: tab.disabledReason,
         onClick: () => onSelect(tab.key),
     }));
+    // 队列拼贴入口跟二级页签排在一只胶囊里（紧凑档一级页签那排收进菜单后，这里是唯一看得见的入口）。
+    if (lattice) {
+        tabs.push({
+            id: 'lattice',
+            label: lattice.label,
+            icon: <LayoutGrid size={13} />,
+            active: false,
+            onClick: lattice.open,
+        });
+    }
+    return tabs;
 };
 
 /** 没有卡片列表的在线页上的二级页签：位置与 DesktopGrid3DSurface 的那一行相同（顶部胶囊正下方、同一条中线）。 */
