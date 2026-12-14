@@ -5627,6 +5627,8 @@ export default {
     "prefetchNearbySongsDesc": "Tải trước địa chỉ và lời các bài kề trong hàng đợi. Tắt để tiết kiệm dữ liệu và pin.",
     "disableBackdropBlur": "Tắt mờ nền",
     "disableBackdropBlurDesc": "Tắt mọi mờ nền giao diện cho máy yếu; bảng trong mờ thành đặc.",
+    "nodeService": "Dịch vụ Node tích hợp",
+    "nodeServiceDesc": "Mod nguồn chạy cục bộ trên đó. Tắt sẽ mượt và nhẹ hơn nhưng mod nguồn không dùng được; khởi động lại ứng dụng sau khi tắt.",
     "aiProvider": "Nhà cung cấp AI",
     "useSystemProxyAI": "Dùng proxy hệ thống cho AI",
     "useSystemProxyAIDesc": "Chỉ định tuyến các yêu cầu AI qua proxy hệ thống.",
