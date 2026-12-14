@@ -3,10 +3,12 @@ import appleMusicPackage from 'virtual:folia-source/appleMusic';
 import bodianPackage from 'virtual:folia-source/bodian';
 import fnmusicPackage from 'virtual:folia-source/fnmusic';
 import kugouPackage from 'virtual:folia-source/kugou';
+import neteasePackage from 'virtual:folia-source/netease';
 import qqPackage from 'virtual:folia-source/qq';
 import spotifyPackage from 'virtual:folia-source/spotify';
 import ytmPackage from 'virtual:folia-source/ytm';
 import { COVER_HOSTS as KUGOU_COVER_HOSTS, createSource as createKugouSource } from '../../../../sources/kugou/core';
+import { createSource as createNeteaseSource } from '../../../../android-sources/netease/core';
 import { PROXIED_COVER_HOSTS, createSource as createQqSource } from '../../../../sources/qq/core';
 import { connectAppleMusicTransport } from '../../../../sources/appleMusic/client/appleMusicTransport';
 import { connectAppleMusicLibraryName } from '../../../../sources/appleMusic/client/appleMusicData';
@@ -32,7 +34,7 @@ import { readBuiltinModEnabled } from '../../../mods/android/androidModPrefs';
 // 桌面版由主进程的模组运行时把模组的 client 交给 folium.rpc；安卓没有主进程，走的是网页版那条通道：
 // createSource(env, web) 自己注册（web/<id>.ts 的同一套），请求经 androidBridgeFetch 交给原生内置桥。
 // 两家用 apiBase 通道（酷狗、QQ）：请求走 androidBridgeFetch → 原生内置桥。
-// 网易云不再内置：上游已把它移出安装包，由用户导入 folium-netease（main 入口走内置 Node）。
+// 网易云定制恢复内置：走原生内置桥（apiBase 通道），不依赖内置 Node。
 // 其余五个（Apple Music、Spotify、YouTube Music、波点、飞牛）在桌面上是「client 经 folium.rpc 问 main」，
 // 安卓没有 main：这些模组的 transport 换成原生插件（window.foliaAppleMusicRequest / FoliaFnMusic /
 // requestYtmOnAndroid / requestFoliaExtension），音源定义仍用模组自己的 create…Source。
@@ -109,6 +111,12 @@ const nativeWindow = (): NativeWindow | null => (typeof window === 'undefined' ?
 
 // 封面的地址原样用：安卓的原生 fetch shim 已经把封面 CDN 放进白名单（不经跨域），不需要网页版的歌词代理。
 const passthroughRelay = (url: string): string => url;
+
+/** 网易云：apiBase 换成本地桥（原生内置桥，不走 Node）。 */
+const registerNetease = (): string[] => registerFoliumWebSource({
+    package: neteasePackage,
+    create: env => createNeteaseSource({ ...env, web: { apiBase: androidBridgeBase('netease') } }),
+});
 
 /** 酷狗：同一条桥，另外它要 md5（登录参数）与封面地址改写。 */
 const registerKugou = (): string[] => registerFoliumWebSource({
@@ -207,6 +215,7 @@ const registerYtm = (): string[] => {
  * 目录名同时是 `virtual:folia-builtin-mods` 里那个 `id`，模组开关按它找注册函数。
  */
 const ANDROID_SOURCE_REGISTRARS: ReadonlyArray<readonly [string, () => string[]]> = [
+    ['netease', registerNetease],
     ['kugou', registerKugou],
     ['qq', registerQq],
     ['bodian', registerBodian],
