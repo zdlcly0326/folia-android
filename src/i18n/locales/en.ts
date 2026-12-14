@@ -5627,6 +5627,8 @@ export default {
     "prefetchNearbySongsDesc": "Load the address and lyrics of neighbouring queue songs ahead of time for instant skips. Off saves data and battery.",
     "disableBackdropBlur": "Disable backdrop blur",
     "disableBackdropBlurDesc": "Turn off all interface background blur for weaker devices; translucent panels become solid.",
+    "nodeService": "Built-in Node service",
+    "nodeServiceDesc": "Source mods run on it locally. Off is smoother and lighter but source mods are unavailable; restart the app after switching off to stop it fully.",
     "aiProvider": "AI Provider",
     "useSystemProxyAI": "Use System Proxy for AI",
     "useSystemProxyAIDesc": "Route strictly AI requests through system proxy.",
