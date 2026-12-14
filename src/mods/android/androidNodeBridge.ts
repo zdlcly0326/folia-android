@@ -18,6 +18,7 @@ interface FoliaNodePlugin {
     rpc(options: { modId: string; name: string; argsJson: string }): Promise<{ ok?: boolean; result?: unknown; error?: string }>;
     events(options: { since: number }): Promise<{ events?: NodeEvent[]; next?: number; error?: string }>;
     reload(): Promise<{ ok?: boolean }>;
+    setEnabled(options: { enabled: boolean }): Promise<{ ok?: boolean; enabled?: boolean }>;
 }
 
 const FoliaNode = registerPlugin<FoliaNodePlugin>('FoliaNode');
@@ -94,3 +95,12 @@ export const subscribeAndroidNodeRpc = (listener: (message: ModRpcMessage) => vo
 };
 
 export const androidNodeStatus = () => FoliaNode.status();
+
+/** Persist the Node on/off choice natively; enabling starts Node immediately. */
+export const setAndroidNodeServiceEnabled = async (enabled: boolean): Promise<void> => {
+    try {
+        await FoliaNode.setEnabled({ enabled });
+    } catch (error) {
+        console.warn('[FoliaNode] setEnabled failed', error);
+    }
+};
