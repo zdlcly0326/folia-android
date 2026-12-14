@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatGridMapFolderTitle } from '../../../../utils/gridMapFolderPath';
 import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
+import { usePerformanceSettingsStore } from '../../../../stores/usePerformanceSettingsStore';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { hasBlockingWindow } from '../../../../utils/keyboardTargets';
 import { CARD_TITLE_ATTR, MORPH_FRAME_ATTR } from '../transitions/gridMorphContract';
@@ -230,6 +231,8 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 }) => {
     const { t } = useTranslation();
     const grid3dCardStyle = useHomeLayoutSettingsStore(state => state.grid3dCardStyle);
+    const landscapeCoverFit = usePerformanceSettingsStore(state => state.landscapeCoverFit);
+    const landscapeCoverScale = usePerformanceSettingsStore(state => state.landscapeCoverScale);
     const reduceMicroMotion = useReducedMotionFor('uiMicroMotion');
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -311,9 +314,15 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         && containerSize.width >= 2000
         && containerSize.height >= (hasFloatingPlayer ? 780 : 720);
 
-    const coverSize = useCompactMetrics
+    const baseCoverSize = useCompactMetrics
         ? (isDesktopWidth ? 208 : 192)
         : (isDesktopWidth ? (isUltraDesktop ? 360 : isLargeDesktop ? 312 : 218) : 224);
+    // 横屏封面避让：主页歌单卡片就是这里，横屏时按缩放缩小并封顶容器高度的 52%，
+    // 免得被顶部标题栏和底部浮动播放器切掉（设置在动画与性能里）。
+    const isLandscape = containerSize.width > containerSize.height;
+    const coverSize = landscapeCoverFit && isLandscape && containerSize.height > 0
+        ? Math.round(Math.min(baseCoverSize * (landscapeCoverScale / 100), containerSize.height * 0.52))
+        : baseCoverSize;
     const edgePadding = Math.max(0, (containerSize.width - coverSize) / 2);
 
     const safeFocusedIndex = clampFocusedIndex(focusedIndex, items.length);
