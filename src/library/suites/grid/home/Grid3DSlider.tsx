@@ -317,11 +317,17 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     const baseCoverSize = useCompactMetrics
         ? (isDesktopWidth ? 208 : 192)
         : (isDesktopWidth ? (isUltraDesktop ? 360 : isLargeDesktop ? 312 : 218) : 224);
-    // 横屏封面避让：主页歌单卡片就是这里，横屏时按缩放缩小并封顶容器高度的 52%，
-    // 免得被顶部标题栏和底部浮动播放器切掉（设置在动画与性能里）。
+    // 横屏封面避让：主页歌单卡片就是这里。卡片总高 = 封面 + 内边距/文字约 110px，
+    // 聚焦卡还会放大到 1.2 倍，下面还有聚焦标题约 80px，滑轨原有 py-24 上下各 96px。
+    // 只缩封面不够（车机 1920×720 实测仍被顶部标签栏和底部播放器切掉），所以避让开启时
+    // 同时收掉滑轨大内边距和标题间距，并按可用高度封顶封面（除以峰值放大倍数）。
     const isLandscape = containerSize.width > containerSize.height;
-    const coverSize = landscapeCoverFit && isLandscape && containerSize.height > 0
-        ? Math.round(Math.min(baseCoverSize * (landscapeCoverScale / 100), containerSize.height * 0.52))
+    const landscapeFitActive = landscapeCoverFit && isLandscape && containerSize.height > 0;
+    const coverSize = landscapeFitActive
+        ? Math.round(Math.min(
+            baseCoverSize * (landscapeCoverScale / 100),
+            Math.max(120, (containerSize.height - 230) / 1.2),
+        ))
         : baseCoverSize;
     const edgePadding = Math.max(0, (containerSize.width - coverSize) / 2);
 
@@ -782,7 +788,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUpOrLeave}
                 onMouseLeave={handleMouseUpOrLeave}
-                className={`w-full flex items-center overflow-x-auto overflow-y-hidden py-24 custom-scrollbar focus:outline-none ${
+                className={`w-full flex items-center overflow-x-auto overflow-y-hidden ${landscapeFitActive ? 'py-4' : 'py-24'} custom-scrollbar focus:outline-none ${
                     isInteractive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
                 }`}
                 style={{ scrollbarWidth: 'none' }}
@@ -906,7 +912,9 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
             {!isLoading && focusedItem && (
                 <div
                     className={`relative shrink-0 text-center z-10 px-8 pointer-events-none ${
-                        hasFloatingPlayer ? 'pt-6 md:pt-8 pb-0 -mb-4 md:-mb-6' : 'pt-5 md:pt-6 pb-4'
+                        landscapeFitActive
+                            ? 'pt-1 pb-1'
+                            : hasFloatingPlayer ? 'pt-6 md:pt-8 pb-0 -mb-4 md:-mb-6' : 'pt-5 md:pt-6 pb-4'
                     }`}
                 >
                     <h3 className="font-bold text-2xl truncate max-w-xl mx-auto" style={{ color: 'var(--text-primary)' }}>
