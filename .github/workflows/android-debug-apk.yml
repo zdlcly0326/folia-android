@@ -1,0 +1,40 @@
+name: Android Debug APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'shared/**'
+      - 'android/**'
+      - '.github/workflows/android-debug-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install Android SDK packages
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36.1" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - run: npm ci
+      - run: npm run sources:build
+      - run: npm run build:capacitor
+      - run: npx cap sync android
+      - name: Fix gradle java home
+        run: sed -i '/^org.gradle.java.home=/d' android/gradle.properties
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Folia-Android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
