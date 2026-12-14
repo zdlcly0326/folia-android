@@ -5627,6 +5627,8 @@ export default {
     "prefetchNearbySongsDesc": "Muat alamat dan lirik lagu tetangga di antrean lebih dulu. Mati menghemat data dan baterai.",
     "disableBackdropBlur": "Matikan blur latar",
     "disableBackdropBlurDesc": "Matikan semua blur latar antarmuka untuk perangkat lemah; panel tembus cahaya menjadi solid.",
+    "nodeService": "Layanan Node bawaan",
+    "nodeServiceDesc": "Mod sumber berjalan di sini secara lokal. Mati lebih lancar dan ringan tetapi mod sumber tidak tersedia; mulai ulang aplikasi setelah mematikan.",
     "aiProvider": "Penyedia AI",
     "useSystemProxyAI": "Gunakan Proxy Sistem untuk AI",
     "useSystemProxyAIDesc": "Rutekan permintaan AI secara ketat melalui proxy sistem.",
