@@ -17,6 +17,7 @@ export const O = {
     sync: option(SERVICES, 'r2Sync', 'options.r2Sync'),
     syncUrl: option(SERVICES, 'r2SyncWorkerUrl', 'options.r2SyncWorkerUrl'),
     syncToken: option(SERVICES, 'r2SyncToken', 'options.r2SyncToken'),
+    syncAutoStartup: option(SERVICES, 'r2SyncAutoStartup', 'options.r2SyncAutoStartup'),
     discord: option(SERVICES, 'discordRichPresence', 'options.discordRichPresence', { electronOnly: true }),
     scrobble: option(SERVICES, 'scrobbleSettings', 'options.neteaseScrobble'),
     // 安卓专属：ColorOS 16+ 的锁屏/息屏歌词通道，由原生探测自动启用，没有手动开关。
