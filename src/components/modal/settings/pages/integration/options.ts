@@ -1,3 +1,4 @@
+import { isPlaybackReportOffered } from '../../../../../services/onlineMusic/playbackReportGate';
 import { option, type SettingsGroupDef } from '../../kit';
 
 // src/components/modal/settings/pages/integration/options.ts
@@ -19,9 +20,10 @@ export const O = {
     syncToken: option(SERVICES, 'r2SyncToken', 'options.r2SyncToken'),
     syncAutoStartup: option(SERVICES, 'r2SyncAutoStartup', 'options.r2SyncAutoStartup'),
     discord: option(SERVICES, 'discordRichPresence', 'options.discordRichPresence', { electronOnly: true }),
-    scrobble: option(SERVICES, 'scrobbleSettings', 'options.neteaseScrobble'),
     // 安卓专属：ColorOS 16+ 的锁屏/息屏歌词通道，由原生探测自动启用，没有手动开关。
     colorOsLyrics: option(SERVICES, 'colorOsLyrics', 'options.colorOsLyrics'),
+    // Only while a source takes listening reports (the page draws the row by the same answer).
+    scrobble: option(SERVICES, 'scrobbleSettings', 'options.neteaseScrobble', { available: isPlaybackReportOffered }),
     transparentBackground: option(STREAMING, 'transparentPlayerBackground', 'options.transparentPlayerBackground'),
     obs: option(STREAMING, 'obsBrowserSource', 'options.obsBrowserSource', { electronOnly: true }),
     obsKeepAnimation: option(STREAMING, 'obsKeepMainWindowAnimation', 'options.obsKeepMainWindowAnimation', { electronOnly: true }),

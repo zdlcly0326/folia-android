@@ -382,7 +382,8 @@ export function useThemeController({
         setBgMode('default');
         setStatusMsg({
             type: 'success',
-            text: t('notifications.appliedDefaultTheme', { themeName: isDaylight ? 'Daylight Default' : 'Midnight Default' }),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.appliedDefaultTheme', { themeName: isDaylight ? 'Daylight Default' : 'Midnight Default' }),
         });
     };
 
@@ -471,7 +472,8 @@ export function useThemeController({
         setBgMode('custom');
         setStatusMsg({
             type: 'success',
-            text: t('notifications.savedCustomTheme', { themeName: getSelectedDualTheme(sanitized, isDaylight).name }),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.savedCustomTheme', { themeName: getSelectedDualTheme(sanitized, isDaylight).name }),
         });
         return sanitized;
     };
@@ -510,7 +512,8 @@ export function useThemeController({
         setBgMode('custom');
         setStatusMsg({
             type: 'success',
-            text: t('notifications.appliedCustomTheme', { themeName: getSelectedDualTheme(customTheme, isDaylight).name }),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.appliedCustomTheme', { themeName: getSelectedDualTheme(customTheme, isDaylight).name }),
         });
     };
 
@@ -531,7 +534,9 @@ export function useThemeController({
 
         setStatusMsg({
             type: 'info',
-            text: t('notifications.' + (enabled ? 'customThemePreferredOn' : 'customThemePreferredOff')),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.' + (enabled ? 'customThemePreferredOn' : 'customThemePreferredOff')),
+            channel: `setting:${CUSTOM_THEME_PREFERRED_KEY}`,
         });
     };
 
@@ -539,7 +544,9 @@ export function useThemeController({
         applyPreferenceSwitchState(resolveSongThemeAutoSwitchChange(getPreferenceSwitchState(), enabled));
         setStatusMsg({
             type: 'info',
-            text: t('notifications.' + (enabled ? 'autoSwitchThemeOn' : 'autoSwitchThemeOff')),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.' + (enabled ? 'autoSwitchThemeOn' : 'autoSwitchThemeOff')),
+            channel: 'setting:theme_auto_switch_enabled',
         });
     };
 
@@ -547,7 +554,9 @@ export function useThemeController({
         applyPreferenceSwitchState(resolveSongThemeAutoGenerateChange(getPreferenceSwitchState(), enabled));
         setStatusMsg({
             type: 'info',
-            text: t('notifications.' + (enabled ? 'autoGenerateThemeOn' : 'autoGenerateThemeOff')),
+            text: t('notifications.themeTitle'),
+            subtitle: t('notifications.' + (enabled ? 'autoGenerateThemeOn' : 'autoGenerateThemeOff')),
+            channel: 'setting:theme_auto_generate_enabled',
         });
     };
 
@@ -555,7 +564,9 @@ export function useThemeController({
         setThemeGenerationSource(source);
         setStatusMsg({
             type: 'info',
-            text: t(source === 'cover' ? 'notifications.themeSourceCover' : 'notifications.themeSourceAi'),
+            text: t('notifications.themeTitle'),
+            subtitle: t(source === 'cover' ? 'notifications.themeSourceCover' : 'notifications.themeSourceAi'),
+            channel: 'setting:theme_generation_source',
         });
     };
 
@@ -667,18 +678,20 @@ export function useThemeController({
         const customPreferred = bgMode === 'custom' && customTheme;
         setStatusMsg(origin === 'fallback'
             ? {
+                channel: 'song-theme',
                 type: 'info',
-                text: customPreferred
-                    ? t('notifications.aiThemeGeneratedCustomPreferred')
-                    : t('status.aiFallbackThemeUsed'),
+                text: customPreferred ? t('notifications.themeTitle') : t('status.aiFallbackThemeUsed'),
+                ...(customPreferred ? { subtitle: t('notifications.aiThemeGeneratedCustomPreferred') } : {}),
             }
             : {
+                channel: 'song-theme',
                 type: 'success',
                 text: customPreferred
-                    ? t('notifications.aiThemeUpdatedCustomPreferred')
+                    ? t('notifications.themeTitle')
                     : t('status.coverThemeApplied', {
                         themeName: getSelectedDualTheme(coverTheme, isDaylight).name,
                     }),
+                ...(customPreferred ? { subtitle: t('notifications.aiThemeUpdatedCustomPreferred') } : {}),
             });
 
         return { status: 'generated', applied: true };
@@ -704,11 +717,12 @@ export function useThemeController({
 
         themeGenerationSongKeysRef.current.add(songKey);
         beginThemeGeneration();
-        setStatusMsg({ type: 'info', text: t('status.generatingTheme') });
+        setStatusMsg({ type: 'info', text: t('status.generatingTheme'), channel: 'song-theme' });
         try {
             // The cover source never touches the model, so it also never needs a lyric prompt:
             // an instrumental with no title still gets a theme from its artwork.
-            if (themeGenerationSource === 'cover') {
+            // AI 生成 settings: theme generation off also takes the no-AI cover path.
+            if (themeGenerationSource === 'cover' || !useAiGenerationSettingsStore.getState().aiThemeGenerationEnabled) {
                 return await applyCoverDerivedTheme(
                     currentSong,
                     shouldApply,
@@ -724,7 +738,7 @@ export function useThemeController({
 
             if (!promptText) {
                 if (source === 'manual') {
-                    setStatusMsg({ type: 'error', text: t('status.themeGenerationFailed') });
+                    setStatusMsg({ type: 'error', text: t('status.themeGenerationFailed'), channel: 'song-theme' });
                 }
                 return { status: 'skipped', reason: 'empty-prompt' };
             }
@@ -750,11 +764,12 @@ export function useThemeController({
             applyDualTheme(normalizedDualTheme);
 
             const selectedTheme = getSelectedDualTheme(normalizedDualTheme, isDaylight);
+            const customPreferred = bgMode === 'custom' && customTheme;
             setStatusMsg({
+                channel: 'song-theme',
                 type: 'success',
-                text: bgMode === 'custom' && customTheme
-                    ? t('notifications.aiThemeUpdatedCustomPreferred')
-                    : t('status.themeApplied', { themeName: selectedTheme.name }),
+                text: customPreferred ? t('notifications.themeTitle') : t('status.themeApplied', { themeName: selectedTheme.name }),
+                ...(customPreferred ? { subtitle: t('notifications.aiThemeUpdatedCustomPreferred') } : {}),
             });
 
             return { status: 'generated', applied: true };
@@ -770,7 +785,7 @@ export function useThemeController({
             }
 
             if (shouldApply()) {
-                setStatusMsg({ type: 'error', text: t('status.themeGenerationFailed') });
+                setStatusMsg({ type: 'error', text: t('status.themeGenerationFailed'), channel: 'song-theme' });
             }
             return { status: 'failed' };
         } finally {
