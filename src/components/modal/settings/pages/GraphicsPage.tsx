@@ -55,6 +55,7 @@ const O = {
     landscapeCoverScale: option(PERFORMANCE, 'landscapeCoverScale', 'options.landscapeCoverScale'),
     prefetchNearby: option(PERFORMANCE, 'prefetchNearbySongs', 'options.prefetchNearbySongs'),
     backdropBlur: option(PERFORMANCE, 'disableBackdropBlur', 'options.disableBackdropBlur'),
+    nodeService: option(PERFORMANCE, 'nodeService', 'options.nodeService', { available: () => IS_ANDROID_WEBVIEW }),
     gpuPreference: option(PERFORMANCE, 'gpuPreference', 'options.gpuPreference', { electronOnly: true, available: () => IS_WINDOWS_DESKTOP }),
     followSystem: option(MOTION, 'reduceMotionFollowSystem', 'options.reduceMotionFollowSystem'),
 };
@@ -103,10 +104,12 @@ const GraphicsPage: React.FC = () => {
         landscapeCoverScale: state.landscapeCoverScale,
         prefetchNearby: state.prefetchNearbySongsEnabled,
         disableBackdropBlur: state.disableBackdropBlur,
+        nodeService: state.nodeServiceEnabled,
         setLandscapeCoverFit: state.setLandscapeCoverFit,
         setLandscapeCoverScale: state.setLandscapeCoverScale,
         setPrefetchNearby: state.setPrefetchNearbySongsEnabled,
         setDisableBackdropBlur: state.setDisableBackdropBlur,
+        setNodeService: state.setNodeServiceEnabled,
     })));
     const motion = useMotionSettingsStore(useShallow(state => ({
         surfaces: state.reducedMotionSurfaces,
@@ -215,6 +218,11 @@ const GraphicsPage: React.FC = () => {
                 <Row option={O.backdropBlur} hint={t('options.disableBackdropBlurDesc')}>
                     <Toggle checked={performance.disableBackdropBlur} onChange={performance.setDisableBackdropBlur} />
                 </Row>
+                {IS_ANDROID_WEBVIEW && (
+                    <Row option={O.nodeService} hint={t('options.nodeServiceDesc')}>
+                        <Toggle checked={performance.nodeService} onChange={performance.setNodeService} />
+                    </Row>
+                )}
                 {IS_WINDOWS_DESKTOP && <GpuPreferenceRow option={O.gpuPreference} />}
             </Group>
 
