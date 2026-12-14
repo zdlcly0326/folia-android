@@ -33,14 +33,12 @@
   }
 }
 </script>
-    <!-- 首屏启动动画：内联样式与 SVG，随 HTML 首帧一起绘制，不等 index.css 与 JS bundle。
-         纯白背景，彩虹渐变手写 Folia 逐笔书写（0-1200ms）、停留（1200-1500ms），
-         由 src/utils/appSplash.ts 在 React 挂载后于 1500ms 起 500ms 淡出并移除；
-         设置里关掉启动动画（localStorage splash_animation_enabled=false）时不显示 Logo、挂载后直接淡出。 -->
+    <!-- 首屏加载遮罩：内联样式，随 HTML 首帧一起绘制，不等 index.css 与 JS bundle。
+         由 src/utils/appSplash.ts 在 React 挂载后淡出并移除。 -->
     <style>
       html,
       body {
-        background-color: #ffffff;
+        background-color: #09090b;
       }
 
       #app-splash {
@@ -50,9 +48,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background-color: #ffffff;
+        background-color: #09090b;
         font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        transition: opacity 500ms ease;
+        transition: opacity 320ms ease;
       }
 
       #app-splash.is-hiding {
@@ -60,99 +58,280 @@
         pointer-events: none;
       }
 
-      /* 关掉启动动画时只留纯白遮罩等首屏挂载，淡出也快一些。 */
-      #app-splash.is-disabled {
-        transition-duration: 200ms;
+      #app-splash .app-splash-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        opacity: 0;
+        /* 延迟淡入：命中缓存的秒开不会闪一下遮罩内容。 */
+        animation: app-splash-in 420ms ease 180ms forwards;
       }
 
-      #app-splash.is-disabled .folia-splash-logo {
-        display: none;
+      /* 四块色块拼成的 F（版型同 public/icon.svg，配色同 build/icon-color.svg）。
+         容器按 250:340 的比例定宽，色块用百分比定位，跟着视口缩放。
+         循环动画：色块从上到下一块接一块向右滑一格，整个 F 像履带一样往右爬；
+         容器同时匀速向左退同样的距离，所以 F 留在原地、色块一直单向滑动，不走回头路。 */
+      #app-splash .app-splash-blocks {
+        position: relative;
+        width: clamp(88px, 15vw, 150px);
+        aspect-ratio: 250 / 340;
+        animation: app-splash-drift 2400ms linear infinite;
       }
 
-      /* Logo 只占画面中央一小块，四周留白：横屏车机与竖屏手机都不会裁掉字。 */
-      #app-splash .folia-splash-logo {
-        width: min(62vw, 520px);
-        max-height: 46vh;
-        height: auto;
-        display: block;
+      /* 每块两个动画：位移一圈 2400ms，颜色四圈换完一轮（每滑一次换一个颜色）。 */
+      #app-splash .app-splash-blocks span {
+        position: absolute;
+        border-radius: clamp(4px, 0.6vw, 6px);
+        animation-duration: 2400ms, 9600ms;
+        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+        animation-iteration-count: infinite;
       }
 
-      #app-splash .folia-splash-stroke {
-        fill: none;
-        stroke: url(#folia-splash-rainbow);
-        stroke-width: 8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-dasharray: 100;
-        stroke-dashoffset: 100;
+      #app-splash .app-splash-blocks .is-top {
+        left: 40%;
+        top: 0;
+        width: 60%;
+        height: 24.71%;
+        background-color: #f7c918;
+        animation-name: app-splash-top-slide, app-splash-top-color;
       }
 
-      #app-splash .s1 {
-        animation: folia-splash-write 300ms cubic-bezier(0.45, 0, 0.3, 1) 0ms forwards;
-      }
-      #app-splash .s2 {
-        animation: folia-splash-write 80ms cubic-bezier(0.45, 0, 0.3, 1) 300ms forwards;
-      }
-      #app-splash .s3 {
-        animation: folia-splash-write 180ms cubic-bezier(0.45, 0, 0.3, 1) 380ms forwards;
-      }
-      #app-splash .s4 {
-        animation: folia-splash-write 180ms cubic-bezier(0.45, 0, 0.3, 1) 560ms forwards;
-      }
-      #app-splash .s5 {
-        animation: folia-splash-write 100ms cubic-bezier(0.45, 0, 0.3, 1) 740ms forwards;
-      }
-      #app-splash .s6 {
-        animation: folia-splash-write 40ms cubic-bezier(0.45, 0, 0.3, 1) 840ms forwards;
-      }
-      #app-splash .s7 {
-        animation: folia-splash-write 320ms cubic-bezier(0.45, 0, 0.3, 1) 880ms forwards;
+      #app-splash .app-splash-blocks .is-stem {
+        left: 0;
+        top: 0;
+        width: 35.2%;
+        height: 45.88%;
+        background-color: #e3342a;
+        animation-name: app-splash-stem-slide, app-splash-stem-color;
       }
 
-      @keyframes folia-splash-write {
+      #app-splash .app-splash-blocks .is-middle {
+        left: 0;
+        top: 49.41%;
+        width: 80%;
+        height: 23.53%;
+        background-color: #1f5bc6;
+        animation-name: app-splash-middle-slide, app-splash-middle-color;
+      }
+
+      #app-splash .app-splash-blocks .is-foot {
+        left: 0;
+        top: 76.47%;
+        width: 35.2%;
+        height: 23.53%;
+        background-color: #ffffff;
+        animation-name: app-splash-foot-slide, app-splash-foot-color;
+      }
+
+      @keyframes app-splash-in {
         to {
-          stroke-dashoffset: 0;
+          opacity: 1;
+        }
+      }
+
+      /* 一圈里四块各向右滑 100/250 = 40% 的容器宽度，容器就向左退 40%，首尾相接。 */
+      @keyframes app-splash-drift {
+        from {
+          transform: translateX(20%);
+        }
+        to {
+          transform: translateX(-20%);
+        }
+      }
+
+      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
+      @keyframes app-splash-top-slide {
+        0% {
+          transform: translateX(0);
+        }
+        22%,
+        100% {
+          transform: translateX(66.67%);
+        }
+      }
+
+      @keyframes app-splash-top-color {
+        0% {
+          background-color: #f7c918;
+        }
+        5.5% {
+          background-color: #1f5bc6;
+        }
+        25% {
+          background-color: #1f5bc6;
+        }
+        30.5% {
+          background-color: #ffffff;
+        }
+        50% {
+          background-color: #ffffff;
+        }
+        55.5% {
+          background-color: #e3342a;
+        }
+        75% {
+          background-color: #e3342a;
+        }
+        80.5%,
+        100% {
+          background-color: #f7c918;
+        }
+      }
+
+      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
+      @keyframes app-splash-stem-slide {
+        0%,
+        25% {
+          transform: translateX(0);
+        }
+        47%,
+        100% {
+          transform: translateX(113.64%);
+        }
+      }
+
+      @keyframes app-splash-stem-color {
+        0%,
+        6.25% {
+          background-color: #e3342a;
+        }
+        11.75% {
+          background-color: #f7c918;
+        }
+        31.25% {
+          background-color: #f7c918;
+        }
+        36.75% {
+          background-color: #1f5bc6;
+        }
+        56.25% {
+          background-color: #1f5bc6;
+        }
+        61.75% {
+          background-color: #ffffff;
+        }
+        81.25% {
+          background-color: #ffffff;
+        }
+        86.75%,
+        100% {
+          background-color: #e3342a;
+        }
+      }
+
+      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
+      @keyframes app-splash-middle-slide {
+        0%,
+        50% {
+          transform: translateX(0);
+        }
+        72%,
+        100% {
+          transform: translateX(50%);
+        }
+      }
+
+      @keyframes app-splash-middle-color {
+        0%,
+        12.5% {
+          background-color: #1f5bc6;
+        }
+        18% {
+          background-color: #ffffff;
+        }
+        37.5% {
+          background-color: #ffffff;
+        }
+        43% {
+          background-color: #e3342a;
+        }
+        62.5% {
+          background-color: #e3342a;
+        }
+        68% {
+          background-color: #f7c918;
+        }
+        87.5% {
+          background-color: #f7c918;
+        }
+        93%,
+        100% {
+          background-color: #1f5bc6;
+        }
+      }
+
+      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
+      @keyframes app-splash-foot-slide {
+        0%,
+        75% {
+          transform: translateX(0);
+        }
+        97%,
+        100% {
+          transform: translateX(113.64%);
+        }
+      }
+
+      @keyframes app-splash-foot-color {
+        0%,
+        18.75% {
+          background-color: #ffffff;
+        }
+        24.25% {
+          background-color: #e3342a;
+        }
+        43.75% {
+          background-color: #e3342a;
+        }
+        49.25% {
+          background-color: #f7c918;
+        }
+        68.75% {
+          background-color: #f7c918;
+        }
+        74.25% {
+          background-color: #1f5bc6;
+        }
+        93.75% {
+          background-color: #1f5bc6;
+        }
+        99.25%,
+        100% {
+          background-color: #ffffff;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        #app-splash .folia-splash-stroke {
+        #app-splash .app-splash-inner {
+          opacity: 1;
           animation: none;
-          stroke-dashoffset: 0;
+        }
+
+        /* 不动，保持拼好的 F。 */
+        #app-splash .app-splash-blocks,
+        #app-splash .app-splash-blocks span {
+          animation: none;
         }
       }
     </style>
 </head>
   <body>
     <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Folia">
-      <svg class="folia-splash-logo" viewBox="0 0 640 240" aria-hidden="true">
-        <defs>
-          <linearGradient id="folia-splash-rainbow" gradientUnits="userSpaceOnUse" x1="115" y1="0" x2="475" y2="0">
-            <stop offset="0" stop-color="#ff3b30"/>
-            <stop offset="0.18" stop-color="#ff9500"/>
-            <stop offset="0.36" stop-color="#ffcc00"/>
-            <stop offset="0.52" stop-color="#34c759"/>
-            <stop offset="0.68" stop-color="#00c7be"/>
-            <stop offset="0.84" stop-color="#007aff"/>
-            <stop offset="1" stop-color="#af52de"/>
-          </linearGradient>
-        </defs>
-          <path class="folia-splash-stroke s1" pathLength="100" d="M214,64 C182,48 140,50 128,72 C120,88 130,102 146,104 C136,126 130,152 132,172 C133,181 140,183 146,177"/>
-          <path class="folia-splash-stroke s2" pathLength="100" d="M140,118 C157,110 178,108 196,112"/>
-          <path class="folia-splash-stroke s3" pathLength="100" d="M258,112 C240,108 226,124 227,144 C228,164 242,176 258,172 C275,168 284,148 277,130 C271,116 259,110 248,115"/>
-          <path class="folia-splash-stroke s4" pathLength="100" d="M302,171 C308,132 320,88 336,58 C341,49 350,52 347,65 C341,96 329,140 321,165 C318,174 326,176 336,168"/>
-          <path class="folia-splash-stroke s5" pathLength="100" d="M370,114 C365,132 363,152 367,168 C369,176 378,175 386,166"/>
-          <path class="folia-splash-stroke s6" pathLength="100" d="M373,82 C374,87 375,90 376,93"/>
-          <path class="folia-splash-stroke s7" pathLength="100" d="M442,118 C428,108 408,115 403,135 C398,157 410,173 427,171 C443,169 451,151 449,129 C449,144 450,157 453,167 C454,175 462,175 469,167"/>
-      </svg>
+      <div class="app-splash-inner">
+        <div class="app-splash-blocks" aria-hidden="true">
+          <span class="is-stem"></span>
+          <span class="is-top"></span>
+          <span class="is-middle"></span>
+          <span class="is-foot"></span>
+        </div>
+      </div>
     </div>
     <script>
       (function () {
-        // 记录动画起点，appSplash.ts 据此把淡出对齐到 1500ms；开关与设置页共用同一个键。
-        window.__foliaSplashStartedAt = performance.now();
         try {
           // 需要透明背景的入口不能盖遮罩：OBS 浏览器源会被直接推流捕获，
-          // Electron 的透明播放背景 / 壁纸窗口（main.cjs 传 splash=0）会在桌面上闪一个白块。
+          // Electron 的透明播放背景 / 壁纸窗口（main.cjs 传 splash=0）会在桌面上闪一个黑块。
           var params = new URLSearchParams(window.location.search);
           if (params.get('obs') === '1' || window.location.pathname === '/obs' || params.get('splash') === '0') {
             var splash = document.getElementById('app-splash');
@@ -161,15 +340,12 @@
             }
             return;
           }
-          if (window.localStorage.getItem('splash_animation_enabled') === 'false') {
-            document.getElementById('app-splash').classList.add('is-disabled');
-          }
         } catch (error) {
           // 探测失败时保留遮罩，React 挂载后仍会移除它。
         }
       })();
 
-      // 最后一道启动保险：模块包或 React 根节点一直没挂上时，别让用户对着永远不动的启动动画。
+      // 最后一道启动保险：模块包或 React 根节点一直没挂上时，别让用户对着永远转的加载动画。
       // 12 秒后把遮罩换成可点按的重试，而不是无声无息的空白页。
       window.setTimeout(function () {
         var splash = document.getElementById('app-splash');
@@ -178,7 +354,7 @@
         }
         splash.innerHTML =
           '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;' +
-          'color:#111;font:14px/1.5 system-ui,sans-serif;text-align:center;padding:24px">' +
+          'color:#fff;font:14px/1.5 system-ui,sans-serif;text-align:center;padding:24px">' +
           '<div style="font-size:18px;font-weight:600">启动超时</div>' +
           '<div style="opacity:.7">启动超时，点按重新加载 / Startup timed out, tap to reload.</div></div>';
         splash.style.cursor = 'pointer';

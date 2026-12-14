@@ -5636,8 +5636,6 @@ export default {
     "disableBackdropBlurDesc": "Tắt mọi mờ nền giao diện cho máy yếu; bảng trong mờ thành đặc.",
     "nodeService": "Dịch vụ Node tích hợp",
     "nodeServiceDesc": "Mod nguồn chạy cục bộ trên đó. Tắt sẽ mượt và nhẹ hơn nhưng mod nguồn không dùng được; khởi động lại ứng dụng sau khi tắt.",
-    "splashAnimation": "Hoạt ảnh khởi động",
-    "splashAnimationDesc": "Khi bật, lúc khởi động sẽ viết Folia cầu vồng từng nét trước khi vào màn hình chính; khi tắt, vào thẳng.",
     "aiProvider": "Nhà cung cấp AI",
     "useSystemProxyAI": "Dùng proxy hệ thống cho AI",
     "useSystemProxyAIDesc": "Chỉ định tuyến các yêu cầu AI qua proxy hệ thống.",

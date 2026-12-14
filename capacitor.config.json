@@ -3,7 +3,7 @@
   "appName": "Folia",
   "webDir": "dist",
   "loggingBehavior": "debug",
-  "backgroundColor": "#ffffff",
+  "backgroundColor": "#09090b",
   "android": {
     "allowMixedContent": true
   },
@@ -15,8 +15,8 @@
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
-      "launchShowDuration": 0,
-      "backgroundColor": "#ffffff",
+      "launchShowDuration": 900,
+      "backgroundColor": "#09090b",
       "showSpinner": false
     },
     "StatusBar": {

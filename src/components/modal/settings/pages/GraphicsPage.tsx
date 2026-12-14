@@ -56,7 +56,6 @@ const O = {
     prefetchNearby: option(PERFORMANCE, 'prefetchNearbySongs', 'options.prefetchNearbySongs'),
     backdropBlur: option(PERFORMANCE, 'disableBackdropBlur', 'options.disableBackdropBlur'),
     nodeService: option(PERFORMANCE, 'nodeService', 'options.nodeService', { available: () => IS_ANDROID_WEBVIEW }),
-    splashAnimation: option(PERFORMANCE, 'splashAnimation', 'options.splashAnimation'),
     gpuPreference: option(PERFORMANCE, 'gpuPreference', 'options.gpuPreference', { electronOnly: true, available: () => IS_WINDOWS_DESKTOP }),
     followSystem: option(MOTION, 'reduceMotionFollowSystem', 'options.reduceMotionFollowSystem'),
 };
@@ -106,13 +105,11 @@ const GraphicsPage: React.FC = () => {
         prefetchNearby: state.prefetchNearbySongsEnabled,
         disableBackdropBlur: state.disableBackdropBlur,
         nodeService: state.nodeServiceEnabled,
-        splashAnimation: state.splashAnimationEnabled,
         setLandscapeCoverFit: state.setLandscapeCoverFit,
         setLandscapeCoverScale: state.setLandscapeCoverScale,
         setPrefetchNearby: state.setPrefetchNearbySongsEnabled,
         setDisableBackdropBlur: state.setDisableBackdropBlur,
         setNodeService: state.setNodeServiceEnabled,
-        setSplashAnimation: state.setSplashAnimationEnabled,
     })));
     const motion = useMotionSettingsStore(useShallow(state => ({
         surfaces: state.reducedMotionSurfaces,
@@ -226,9 +223,6 @@ const GraphicsPage: React.FC = () => {
                         <Toggle checked={performance.nodeService} onChange={performance.setNodeService} />
                     </Row>
                 )}
-                <Row option={O.splashAnimation} hint={t('options.splashAnimationDesc')}>
-                    <Toggle checked={performance.splashAnimation} onChange={performance.setSplashAnimation} />
-                </Row>
                 {IS_WINDOWS_DESKTOP && <GpuPreferenceRow option={O.gpuPreference} />}
             </Group>
 
