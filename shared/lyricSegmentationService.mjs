@@ -3,6 +3,7 @@ import { budgetFor } from './ai/aiTasks.mjs';
 import { runAttempts } from './ai/attemptRunner.mjs';
 import { MAX_ERROR_BODY_CHARS, buildCompatibleBody, exhaustedByReasoning, withErrorHint } from './ai/compatibleBody.mjs';
 import { getAiAdapter, resolveAiConnection } from './ai/providerRegistry.mjs';
+import { readAiGenerationOptions, resolveSegmentationSystemPrompt } from './aiGenerationOptions.mjs';
 
 // shared/lyricSegmentationService.mjs
 // Server-side lyric word segmentation, shared by the Vercel edge handler and the Cloudflare
@@ -191,13 +192,13 @@ const sendOpenAICompatible = async (apiUrl, apiKey, adapter, body, fetchImpl) =>
  * discovered and then remembered by the shared runner. See the ladder's definition for the
  * measurements behind it.
  */
-const runOpenAICompatible = async (lines, env, fetchImpl) => {
+const runOpenAICompatible = async (lines, env, fetchImpl, generationOptions) => {
   const connection = resolveAiConnection({ ...env, AI_PROVIDER: 'openai' }, { protocols: ['openai'] });
   const adapter = getAiAdapter(connection.adapterId);
   const apiUrl = normalizeOpenAIChatCompletionsUrl(connection.apiUrl);
   const { model } = connection;
   const temperature = resolveTemperature(env.OPENAI_API_TEMPERATURE);
-  const systemPrompt = buildSegmentationSystemPrompt();
+  const systemPrompt = resolveSegmentationSystemPrompt(buildSegmentationSystemPrompt(), generationOptions);
   const sourcePrompt = buildSegmentationSourcePrompt(lines);
 
   return runAttempts({
@@ -226,7 +227,7 @@ const runOpenAICompatible = async (lines, env, fetchImpl) => {
   });
 };
 
-const runGemini = async (lines, env, fetchImpl) => {
+const runGemini = async (lines, env, fetchImpl, generationOptions) => {
   let response;
   try {
     response = await fetchImpl(GEMINI_ENDPOINT, {
@@ -236,7 +237,7 @@ const runGemini = async (lines, env, fetchImpl) => {
         'x-goog-api-key': env.GEMINI_API_KEY,
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSegmentationSystemPrompt() }] },
+        systemInstruction: { parts: [{ text: resolveSegmentationSystemPrompt(buildSegmentationSystemPrompt(), generationOptions) }] },
         contents: [{ parts: [{ text: buildSegmentationSourcePrompt(lines) }] }],
         generationConfig: SEGMENTATION_GEMINI_GENERATION_CONFIG,
       }),
@@ -280,11 +281,14 @@ export const readSegmentationLines = (body) => {
   return lines.map((line) => String(line ?? ''));
 };
 
+/** The generation options a segmentation request body carries (custom prompt). */
+export const readSegmentationOptions = (body) => readAiGenerationOptions(body);
+
 /**
  * Segments the lines with whichever provider the deployment configured. Returns one boundary array
  * per input line, already validated to reproduce the input exactly.
  */
-export const segmentLyricLines = async (lines, env, fetchImpl = fetch) => {
+export const segmentLyricLines = async (lines, env, fetchImpl = fetch, generationOptions) => {
   const preferOpenAI = env.AI_PROVIDER === 'openai' || (!env.GEMINI_API_KEY && env.OPENAI_API_KEY);
 
   if (preferOpenAI && !env.OPENAI_API_KEY) {
@@ -295,8 +299,8 @@ export const segmentLyricLines = async (lines, env, fetchImpl = fetch) => {
   }
 
   const raw = preferOpenAI
-    ? await runOpenAICompatible(lines, env, fetchImpl)
-    : await runGemini(lines, env, fetchImpl);
+    ? await runOpenAICompatible(lines, env, fetchImpl, generationOptions)
+    : await runGemini(lines, env, fetchImpl, generationOptions);
 
   try {
     const { boundaries, rejections } = parseSegmentationResponse(raw, lines);
