@@ -2728,6 +2728,13 @@ export default {
       "hall": "大厅",
       "vocal": "人声",
       "bass": "低音增强",
+      "carHifi": "HIFI音效",
+      "carWide": "宽广音效",
+      "carSurround": "3D环绕",
+      "carBass": "低音增强·CarExt",
+      "carSuperBass": "超重低音",
+      "carVocalClear": "人声清晰",
+      "carAiry": "通透氛围",
       "custom1": "自定义 1",
       "custom2": "自定义 2"
     },

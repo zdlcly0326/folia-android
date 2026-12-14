@@ -7,7 +7,8 @@ import { DEFAULT_AUDIO_EFFECT_SETTINGS, type AudioEffectSettings } from './audio
 // `folium.equalizer.setMode` must keep taking them. To retire a preset, point its old id at the closest
 // one left in the map of src/mods/runtime/equalizer/hostEqualizer.ts; "the contract's ids stay usable in
 // 1.x" in test/unit/mod-system/foliumEqualizer.test.ts holds it there.
-export type AudioSoundPresetId = 'flat' | 'lofi' | 'radio' | 'hall' | 'vocal' | 'bass';
+export type AudioSoundPresetId = 'flat' | 'lofi' | 'radio' | 'hall' | 'vocal' | 'bass'
+    | 'carHifi' | 'carWide' | 'carSurround' | 'carBass' | 'carSuperBass' | 'carVocalClear' | 'carAiry';
 
 export type AudioSoundPreset = {
     gains: readonly number[];
@@ -76,6 +77,39 @@ export const AUDIO_SOUND_PRESETS: Record<AudioSoundPresetId, AudioSoundPreset> =
             width: 1.15,
             punch: 0.45,
         }),
+    },
+    // CarExt 车载音效预设（参数扒自 CarExt 3.9.83 的 EqualizerManager 静态表）：
+    // 原表是 5 段 EQ（60/230/910/3.6k/14k Hz）+ Android BassBoost/Virtualizer 强度（0-1000）。
+    // 映射到 Folia 十段：增益按对数频率线性插值、两端保持端值、四舍五入到 0.1 dB；
+    // BassBoost 没有对应效果项，折进低频段（31/62/125 Hz 分别 +4/+3/+1.5 dB × 强度/1000，钳制 ±12）；
+    // Virtualizer 映射到立体声宽度 width = 1 + 0.6 × 强度/1000，另带空间混响 space = 0.2 × 强度/1000。
+    carHifi: {
+        gains: [3.5, 3.4, 2.1, 0.9, 0.4, 0.1, 0.9, 1.6, 2.4, 3],
+        effects: withEffects({ width: 1.18, space: 0.06 }),
+    },
+    carWide: {
+        gains: [2, 1.9, -0.2, -1.9, -1.4, -0.8, 1, 2.5, 2.8, 3],
+        effects: withEffects({ width: 1.51, space: 0.17 }),
+    },
+    carSurround: {
+        gains: [5.2, 4.8, 2.3, -0.1, -1.1, -1.7, 0.3, 2.1, 2.9, 3.5],
+        effects: withEffects({ width: 1.6, space: 0.2 }),
+    },
+    carBass: {
+        gains: [9.1, 8.3, 5, 1.8, 0.3, -0.9, -0.4, 0.1, 0.6, 1],
+        effects: withEffects({}),
+    },
+    carSuperBass: {
+        gains: [12, 12, 10.1, 5.6, 2, -0.9, 0.1, 1.1, 1.6, 2],
+        effects: withEffects({ width: 1.12, space: 0.04 }),
+    },
+    carVocalClear: {
+        gains: [-2, -2, -2, -1.7, 0.5, 2.6, 3.1, 3.2, 0.9, -1],
+        effects: withEffects({ width: 1.15, space: 0.05 }),
+    },
+    carAiry: {
+        gains: [1, 0.9, -0.4, -1.4, -0.7, 0.2, 1.4, 2.7, 4.3, 5.5],
+        effects: withEffects({ width: 1.33, space: 0.11 }),
     },
 };
 

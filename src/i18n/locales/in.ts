@@ -2728,6 +2728,13 @@ export default {
       "hall": "Hall",
       "vocal": "Vokal",
       "bass": "Boost bass",
+      "carHifi": "HIFI",
+      "carWide": "Wide",
+      "carSurround": "3D Surround",
+      "carBass": "Boost bass · CarExt",
+      "carSuperBass": "Super bass",
+      "carVocalClear": "Vokal jernih",
+      "carAiry": "Airy",
       "custom1": "Kustom 1",
       "custom2": "Kustom 2"
     },

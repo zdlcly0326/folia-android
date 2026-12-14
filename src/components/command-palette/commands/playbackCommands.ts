@@ -69,6 +69,13 @@ export const playbackCommands: CommandPaletteCommand[] = [
     createSoundPresetCommand('hall', 'Sound: Hall', 'Wide stereo image with reverb space', ['hall', 'reverb', 'space', '大厅', '混响', '空间', 'daating']),
     createSoundPresetCommand('vocal', 'Sound: Vocal', 'Lift the voice range and tighten dynamics', ['vocal', 'voice', '人声']),
     createSoundPresetCommand('bass', 'Sound: Bass boost', 'Heavier low end with extra punch', ['bass boost', 'bass', '低音增强', '重低音']),
+    createSoundPresetCommand('carHifi', 'Sound: HIFI', 'CarExt HIFI curve with a touch of width', ['hifi', 'HIFI音效', '高保真']),
+    createSoundPresetCommand('carWide', 'Sound: Wide', 'CarExt wide soundstage', ['wide', '宽广音效', '宽广', '声场']),
+    createSoundPresetCommand('carSurround', 'Sound: 3D Surround', 'CarExt full virtual surround', ['3d surround', '3D环绕', '环绕']),
+    createSoundPresetCommand('carBass', 'Sound: Bass boost · CarExt', 'CarExt bass boost curve', ['carext bass', '低音增强·CarExt', '车载低音']),
+    createSoundPresetCommand('carSuperBass', 'Sound: Super bass', 'CarExt maximum low end', ['super bass', '超重低音', '极限低频']),
+    createSoundPresetCommand('carVocalClear', 'Sound: Clear vocal', 'CarExt vocal-forward curve', ['clear vocal', '人声清晰']),
+    createSoundPresetCommand('carAiry', 'Sound: Airy', 'CarExt bright and airy top end', ['airy', '通透氛围', '通透']),
     createSoundPresetCommand('custom1', 'Sound: Custom 1', 'Apply the first saved custom sound', ['custom 1', 'custom sound 1', '自定义 1', '自定义音效1', 'zidingyi1', 'zdy1']),
     createSoundPresetCommand('custom2', 'Sound: Custom 2', 'Apply the second saved custom sound', ['custom 2', 'custom sound 2', '自定义 2', '自定义音效2', 'zidingyi2', 'zdy2']),
     // Folium 1.7: offered only while a mod's equalizer curve is kept, playing or on hold.
