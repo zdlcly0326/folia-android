@@ -5627,6 +5627,8 @@ export default {
     "prefetchNearbySongsDesc": "提前加载队列里前后歌曲的地址和歌词，切歌更快；关掉省流量和电量。",
     "disableBackdropBlur": "关闭毛玻璃模糊",
     "disableBackdropBlurDesc": "关掉界面所有背景模糊，弱设备更流畅，代价是半透明面板变实色。",
+    "nodeService": "内置 Node 服务",
+    "nodeServiceDesc": "音源模组靠它在本地运行。关掉更流畅、省内存，但音源模组不可用；关掉后重启 App 彻底停。",
     "aiProvider": "AI 供应商",
     "useSystemProxyAI": "为AI使用系统代理",
     "useSystemProxyAIDesc": "仅将AI相关的网络请求通过系统代理路由。",
