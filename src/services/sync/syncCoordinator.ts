@@ -47,7 +47,11 @@ const pushCurrentSettings = async () => {
 };
 
 export const initializeSyncCoordinator = () => {
-    void syncNow({ syncThemes: true, applyRemoteSettings: false, pushSettings: false });
+    // 启动时自动同步（设置项，默认开）：已配置地址+Token 才跑，拉 AI 主题与视觉设置；
+    // syncNow 内部吞掉错误只记状态，失败静默不打扰。手动按钮照旧。
+    if (getSyncConfig().autoSyncOnStartup) {
+        void syncNow({ syncThemes: true, applyRemoteSettings: true, pushSettings: false });
+    }
 
     return () => {};
 };
