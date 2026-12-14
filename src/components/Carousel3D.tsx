@@ -3,6 +3,8 @@ import { motion, useMotionValue, useTransform, animate, AnimatePresence } from '
 import { Loader2, Disc, Map as MapIcon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSizedCoverUrl } from '../utils/coverUrl';
+import { hasBlockingWindow } from '../utils/keyboardTargets';
+import { usePerformanceSettingsStore } from '../stores/usePerformanceSettingsStore';
 
 // Convert HTTP to HTTPS only for Netease CDN URLs
 const toSafeUrl = (url?: string): string | undefined => {
@@ -230,6 +232,7 @@ const Carousel3D: React.FC<Carousel3DProps> = ({
         const THROTTLE_MS = 100;
 
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (hasBlockingWindow()) return;
             if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
             
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -263,9 +266,19 @@ const Carousel3D: React.FC<Carousel3DProps> = ({
         && isDesktopWidth
         && containerSize.width >= 2000
         && containerSize.height >= (hasFloatingPlayer ? 780 : 720);
-    const coverSize = useCompactMetrics
+    const baseCoverSize = useCompactMetrics
         ? (isDesktopWidth ? 208 : 192)
         : (isDesktopWidth ? (isUltraDesktop ? 360 : isLargeDesktop ? 312 : 256) : 224);
+    // Landscape fit (动画与性能 settings): cover size follows width alone, so a short landscape
+    // window (car screen, phone on its side) slides the cards under the title bar and the
+    // floating player. When on, landscape covers shrink by the listener's scale and never take
+    // more than just over half the height.
+    const landscapeCoverFit = usePerformanceSettingsStore(state => state.landscapeCoverFit);
+    const landscapeCoverScale = usePerformanceSettingsStore(state => state.landscapeCoverScale);
+    const isLandscape = containerSize.width > containerSize.height && containerSize.height > 0;
+    const coverSize = landscapeCoverFit && isLandscape
+        ? Math.round(Math.min(baseCoverSize * (landscapeCoverScale / 100), containerSize.height * 0.52))
+        : baseCoverSize;
     const carouselMinHeight = useCompactMetrics
         ? (isDesktopWidth ? 260 : 240)
         : (isDesktopWidth ? (isUltraDesktop ? 440 : isLargeDesktop ? 380 : 320) : 300);
