@@ -13,6 +13,7 @@ const DEFAULT_CONFIG: SyncProviderConfig = {
     enabled: false,
     workerBaseUrl: '',
     authToken: '',
+    autoSyncOnStartup: true,
 };
 
 const DEFAULT_STATUS: SyncRuntimeStatus = {
@@ -55,6 +56,7 @@ export const getSyncConfig = (): SyncProviderConfig => {
         workerBaseUrl: typeof stored.workerBaseUrl === 'string' ? stored.workerBaseUrl.trim() : '',
         authToken: typeof stored.authToken === 'string' ? stored.authToken.trim() : '',
         enabled: Boolean(stored.enabled),
+        autoSyncOnStartup: stored.autoSyncOnStartup !== false,
     };
 };
 
@@ -68,6 +70,7 @@ export const saveSyncConfig = (config: SyncProviderConfig) => {
         enabled: config.enabled,
         workerBaseUrl: config.workerBaseUrl.trim().replace(/\/+$/, ''),
         authToken: config.authToken.trim(),
+        autoSyncOnStartup: config.autoSyncOnStartup !== false,
     }));
     emitEvent(SYNC_CONFIG_EVENT);
 };
