@@ -14,6 +14,8 @@ import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
 import { segmentLyricLines } from '../../shared/lyricSegmentationService.mjs';
+import { expandLightOnlyTheme, resolveThemeSystemPrompt } from '../../shared/aiGenerationOptions.mjs';
+import { readAiGenerationRequestOptions } from '../stores/useAiGenerationSettingsStore';
 import { getAiAdapter, resolveAiConnection } from '../../shared/ai/providerRegistry.mjs';
 export {
   AI_PROVIDER_PRESETS,
@@ -91,7 +93,7 @@ const requestDirectLyricSegmentation = async (lines: string[]): Promise<unknown>
         OPENAI_API_MODEL: settings.openaiApiModel,
         GEMINI_API_MODEL: AI_CLIENT_GEMINI_MODEL,
     };
-    return await segmentLyricLines(lines, env, bridgedAiFetch);
+    return await segmentLyricLines(lines, env, bridgedAiFetch, readAiGenerationRequestOptions());
 };
 
 const getErrorMessage = (error: unknown) => {
@@ -226,6 +228,16 @@ const generateThemeWithDirectClient = async (
   const settings = useAiClientSettingsStore.getState().settings;
   const snippet = lyricsText.slice(0, 2000);
   const sourcePrompt = buildThemeSourcePrompt(snippet, options?.isPureMusic === true, options?.songTitle);
+  // 生成设置（AI 服务页）：自定义主题提示词替换内置前缀（输出契约仍附上，免得 JSON 形状丢了），
+  // 只生成浅色时附覆盖指令，回来再把 light 复制进 dark。
+  const generationOptions = readAiGenerationRequestOptions();
+  const outputContract = THEME_GENERATION_PROMPT_PREFIX.slice(THEME_GENERATION_PROMPT_PREFIX.indexOf('OUTPUT CONTRACT:'));
+  const themeSystemPrompt = resolveThemeSystemPrompt(
+    generationOptions.customThemePrompt
+      ? `${generationOptions.customThemePrompt}\n\n${outputContract}`
+      : THEME_GENERATION_PROMPT_PREFIX,
+    generationOptions,
+  );
   const temperature = directAiTemperature(settings.openaiTemperature);
   let text = '';
 
@@ -237,7 +249,7 @@ const generateThemeWithDirectClient = async (
       {
         model: settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL,
         messages: [
-          { role: 'system', content: THEME_GENERATION_PROMPT_PREFIX },
+          { role: 'system', content: themeSystemPrompt },
           { role: 'user', content: sourcePrompt },
         ],
         temperature,
@@ -255,7 +267,7 @@ const generateThemeWithDirectClient = async (
       geminiGenerateContentUrl(AI_CLIENT_GEMINI_MODEL),
       { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       {
-        systemInstruction: { parts: [{ text: THEME_GENERATION_PROMPT_PREFIX }] },
+        systemInstruction: { parts: [{ text: themeSystemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: sourcePrompt }] }],
         generationConfig: { temperature, responseMimeType: 'application/json' },
       },
@@ -277,7 +289,7 @@ const generateThemeWithDirectClient = async (
   if (!text.trim()) {
     throw new Error('The AI answered an empty theme; try again or switch models.');
   }
-  return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(parseAiThemeJsonInput(text) as DualTheme));
+  return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(expandLightOnlyTheme(parseAiThemeJsonInput(text)) as DualTheme));
 };
 
 const testDirectAiConnection = async (payload: AiConnectionTestPayload): Promise<AiConnectionTestResult> => {
