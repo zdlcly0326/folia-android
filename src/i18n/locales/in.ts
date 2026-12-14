@@ -5636,6 +5636,8 @@ export default {
     "disableBackdropBlurDesc": "Matikan semua blur latar antarmuka untuk perangkat lemah; panel tembus cahaya menjadi solid.",
     "nodeService": "Layanan Node bawaan",
     "nodeServiceDesc": "Mod sumber berjalan di sini secara lokal. Mati lebih lancar dan ringan tetapi mod sumber tidak tersedia; mulai ulang aplikasi setelah mematikan.",
+    "splashAnimation": "Animasi startup",
+    "splashAnimationDesc": "Saat aktif, startup menulis Folia pelangi goresan demi goresan sebelum masuk ke layar utama; saat mati, langsung masuk.",
     "aiProvider": "Penyedia AI",
     "useSystemProxyAI": "Gunakan Proxy Sistem untuk AI",
     "useSystemProxyAIDesc": "Rutekan permintaan AI secara ketat melalui proxy sistem.",

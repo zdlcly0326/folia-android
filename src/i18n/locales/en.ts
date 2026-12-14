@@ -5636,6 +5636,8 @@ export default {
     "disableBackdropBlurDesc": "Turn off all interface background blur for weaker devices; translucent panels become solid.",
     "nodeService": "Built-in Node service",
     "nodeServiceDesc": "Source mods run on it locally. Off is smoother and lighter but source mods are unavailable; restart the app after switching off to stop it fully.",
+    "splashAnimation": "Startup animation",
+    "splashAnimationDesc": "When on, startup writes out a rainbow Folia stroke by stroke before entering the main screen; when off, it goes straight in.",
     "aiProvider": "AI Provider",
     "useSystemProxyAI": "Use System Proxy for AI",
     "useSystemProxyAIDesc": "Route strictly AI requests through system proxy.",

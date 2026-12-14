@@ -12,6 +12,8 @@ export const LANDSCAPE_COVER_SCALE_KEY = 'landscape_cover_scale';
 export const PREFETCH_NEARBY_SONGS_KEY = 'prefetch_nearby_songs';
 export const DISABLE_BACKDROP_BLUR_KEY = 'disable_backdrop_blur';
 export const NODE_SERVICE_KEY = 'node_service_enabled';
+// 与 index.html 内联脚本、src/utils/appSplash.ts 共用同一个键：启动动画在首帧就要读它。
+export const SPLASH_ANIMATION_KEY = 'splash_animation_enabled';
 
 /** Cover scale bounds, percent of the size the layout would otherwise use. */
 export const LANDSCAPE_COVER_SCALE_MIN = 50;
@@ -37,11 +39,13 @@ export type PerformanceSettingsState = {
     prefetchNearbySongsEnabled: boolean;
     disableBackdropBlur: boolean;
     nodeServiceEnabled: boolean;
+    splashAnimationEnabled: boolean;
     setLandscapeCoverFit: (enabled: boolean) => void;
     setLandscapeCoverScale: (scale: number) => void;
     setPrefetchNearbySongsEnabled: (enabled: boolean) => void;
     setDisableBackdropBlur: (disabled: boolean) => void;
     setNodeServiceEnabled: (enabled: boolean) => void;
+    setSplashAnimationEnabled: (enabled: boolean) => void;
 };
 
 export const usePerformanceSettingsStore = create<PerformanceSettingsState>((set) => ({
@@ -51,6 +55,8 @@ export const usePerformanceSettingsStore = create<PerformanceSettingsState>((set
     disableBackdropBlur: getStoredBoolean(DISABLE_BACKDROP_BLUR_KEY, false),
     // Off by default: the embedded Node host costs memory and CPU on weak car tablets.
     nodeServiceEnabled: getStoredBoolean(NODE_SERVICE_KEY, false),
+    // On by default: the rainbow handwritten Folia splash plays once at startup.
+    splashAnimationEnabled: getStoredBoolean(SPLASH_ANIMATION_KEY, true),
     setLandscapeCoverFit: (enabled) => {
         setStoredBoolean(LANDSCAPE_COVER_FIT_KEY, enabled);
         set({ landscapeCoverFit: enabled });
@@ -77,6 +83,10 @@ export const usePerformanceSettingsStore = create<PerformanceSettingsState>((set
         void import('../mods/android/androidNodeBridge')
             .then(bridge => bridge.setAndroidNodeServiceEnabled(enabled))
             .catch(() => undefined);
+    },
+    setSplashAnimationEnabled: (enabled) => {
+        setStoredBoolean(SPLASH_ANIMATION_KEY, enabled);
+        set({ splashAnimationEnabled: enabled });
     },
 }));
 

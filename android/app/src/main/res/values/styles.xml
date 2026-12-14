@@ -19,10 +19,10 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <item name="android:windowBackground">@color/foliaWindowBackground</item>
-        <item name="android:statusBarColor">@color/foliaWindowBackground</item>
-        <item name="android:navigationBarColor">@color/foliaWindowBackground</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/foliaSplashBackground</item>
+        <item name="android:statusBarColor">@color/foliaSplashBackground</item>
+        <item name="android:navigationBarColor">@color/foliaSplashBackground</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
