@@ -27,6 +27,7 @@ import { getNavidromeConfig, navidromeApi } from './navidromeService';
 import { onPlaybackRepresentationRegistered } from './playbackRecovery/representationRegistry';
 import { modeNeedsBeatGrid } from './automix/transitionStrategy';
 import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
+import { usePerformanceSettingsStore } from '../stores/usePerformanceSettingsStore';
 import { useAutomixSettingsStore } from '../stores/useAutomixSettingsStore';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { onlineFailureOf } from './onlineMusic/failure/onlineFailureCase';
@@ -558,6 +559,8 @@ export const prefetchNearbySongs = async (
     audioQuality: AudioQualityPreference,
     userId?: MediaId | null
 ): Promise<void> => {
+    // 动画与性能 settings: prefetch off means no nearby-song requests at all.
+    if (!usePerformanceSettingsStore.getState().prefetchNearbySongsEnabled) return;
     // Cancel any ongoing prefetch
     if (currentPrefetchAbortController) {
         currentPrefetchAbortController.abort();
