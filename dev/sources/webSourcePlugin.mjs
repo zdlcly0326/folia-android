@@ -42,7 +42,7 @@ const RESOLVED_BUILTIN_MODS = `\0${BUILTIN_MODS_MODULE}`;
 // 安卓包不再内置网易云：上游把它判为 external，由用户导入 folium-netease。
 // 安卓包也不内置汽水：「内置汽水」已被上游退役，改为市场里的官方签名存档版，由用户自行安装。
 // android-sources/netease、android-sources/qishui 仍留在仓库里作参考，但不进内置模组清单、也不注册。
-const ANDROID_BUILTIN_EXCLUDED = new Set(['netease', 'qishui']);
+const ANDROID_BUILTIN_EXCLUDED = new Set(['qishui']); // 定制：网易云恢复内置
 
 // 目录名就是受信表里的短 id：只认字母数字（不让 `../` 之类走出 sources/）。
 const SOURCE_ID = /^[a-zA-Z][a-zA-Z0-9]*$/;
