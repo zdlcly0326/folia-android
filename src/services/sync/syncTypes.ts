@@ -16,6 +16,8 @@ export type SyncProviderConfig = {
     enabled: boolean;
     workerBaseUrl: string;
     authToken: string;
+    /** 启动时自动拉取 AI 主题与视觉设置（默认开，失败静默）。 */
+    autoSyncOnStartup: boolean;
 };
 
 export type SyncRuntimeStatus = {
