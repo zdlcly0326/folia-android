@@ -33,7 +33,7 @@ jobs:
         run: sed -i '/^org.gradle.java.home=/d' android/gradle.properties
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --console=plain
+        run: sh gradlew assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: Folia-Android-debug
