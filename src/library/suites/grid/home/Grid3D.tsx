@@ -391,7 +391,8 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // 「设置 → 音源」只在桌面版有。
     const openSourceSettings = window.electron ? () => openSettings('options', 'sources', null, 'sourceList') : undefined;
     // 一个音源都没启用时没有二级页签可言（页都是空的），只留「去启用音源」那块提示。
-    const onlineTabs = noOnlineSources ? [] : buildOnlineGridTabs(onlineGroup, homeViewTab, selectHomeTab);
+    const onlineTabs = noOnlineSources ? [] : buildOnlineGridTabs(onlineGroup, homeViewTab, selectHomeTab,
+        onOpenLattice ? { label: t('home.lattice'), open: () => onOpenLattice('queue') } : null);
     const onlineTabsLabel = t('home.onlineTabsLabel', { source: onlineGroup?.label ?? '' });
 
     useGrid3DTabKeys({
