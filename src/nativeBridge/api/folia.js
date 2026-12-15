@@ -51,6 +51,7 @@ import {
   handleQQSubscriptionStatus,
   handleQQSongLikeWrite,
   handleQQAlbumSubscribe,
+  handleQQUserCloud,
 } from './qq.js';
 import {
   qqWechatGetLoginQr,
@@ -1082,6 +1083,10 @@ async function routeFoliaQqRequest(rawOperation, params, segments, url, cookie) 
       total: result?.songs?.length || 0,
       more: false,
     };
+  }
+  if (operation === 'user_cloud') {
+    // 微云音乐网盘：前端 qqLists.ts 要 { data, count, hasMore }，桥以前缺这条路由。
+    return await handleQQUserCloud(params, cookie);
   }
   if (operation === 'user_albums') {
     const offset = Math.max(0, numberValue(params.offset, 0));

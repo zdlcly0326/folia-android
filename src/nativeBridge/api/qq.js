@@ -2566,6 +2566,117 @@ function buildQQRadioCookie(cookieHeader) {
 // 导出给单测：这几个纯函数决定电台请求的线上形状，出过多次问题，需要能被钉住。
 export { buildQQRadioComm, buildQQRadioCookie, qqRadioLoginTypes };
 
+// ---------------------------------------------------------------------------
+// 微云音乐网盘（user_cloud）。前端 sources/qq/core/qqLists.ts 早就做好了
+// getQqCloudCollection/getQqCloudTracks，桌面后端 qq-music-api 有 /user/cloud，
+// 安卓桥一直缺这条路由，请求落空后前端静默跳过，歌单里就没有云盘项。
+// 这里照上游 cloud.js 移植：music.WeiyunMusic.WeiyunMusicRead / GetMatchAudio，
+// 一页 2000 首从第 1 页读，外面要的 offset/limit 在本地切。
+// comm 用与私人 FM 相同的 android 形态（带凭证的 musicu 请求统一这套）。
+// ---------------------------------------------------------------------------
+const QQ_CLOUD_PAGE_SIZE = 2000;
+const QQ_CLOUD_MAX_PAGES = 10;
+const QQ_CLOUD_MATCHED_ORIGINAL_FILE = 2;
+const QQ_CLOUD_BASE64 = /^(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$|^[A-Za-z0-9+/]{2}==$|^[A-Za-z0-9+/]{3}=$/;
+
+/** 文件名是 base64 编码的 UTF-8；不像 base64 或解出来不是正常文字时照原样给。 */
+export function qqCloudFileNameOf(value) {
+  if (typeof value !== 'string') return '';
+  if (!QQ_CLOUD_BASE64.test(value)) return value;
+  try {
+    const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return text && !/[\u0000-\u001f\u007f]/.test(text) ? text : value;
+  } catch (_) {
+    return value;
+  }
+}
+
+/** 只交出歌曲、文件名、加入时间和能不能播；文件 id、本地路径等不带出去。 */
+export function qqCloudSongOf(entry) {
+  const song = entry && typeof entry.song_info === 'object' && entry.song_info ? entry.song_info : null;
+  const mid = song && typeof song.mid === 'string' ? song.mid.trim() : '';
+  const ts = entry ? entry.timestamp : null;
+  return {
+    song,
+    fileName: qqCloudFileNameOf(entry ? entry.filename : ''),
+    addTime: typeof ts === 'number' && Number.isSafeInteger(ts) && ts > 0
+      ? (ts < 1e11 ? ts * 1000 : ts)
+      : null,
+    playable: mid !== '' && entry.matched !== QQ_CLOUD_MATCHED_ORIGINAL_FILE,
+  };
+}
+
+export async function handleQQUserCloud(params, cookieHeader) {
+  const jar = parseCookieString(cookieHeader);
+  const musicId = [jar.str_musicid, jar.musicid]
+    .map((v) => String(v || '').trim())
+    .find((v) => v && v !== '0') || qqCookieMusicId(cookieHeader);
+  if (!musicId) return qqAuthRequired('user-cloud');
+  const offset = Math.max(0, parseInt(String(params?.offset ?? '0'), 10) || 0);
+  const limit = Math.min(1000, Math.max(1, parseInt(String(params?.limit ?? ''), 10) || 200));
+
+  const device = await getQQRadioDevice();
+  await ensureQQQimei(device);
+  const { candidates } = qqRadioLoginTypes(cookieHeader);
+  const cookie = buildQQRadioCookie(cookieHeader);
+
+  const entries = [];
+  let total;
+  let upstreamHasMore = true;
+  let loginType = candidates[0];
+  for (let pageNo = 1; pageNo <= QQ_CLOUD_MAX_PAGES && upstreamHasMore; pageNo += 1) {
+    let result = null;
+    // 第一页把两个通道标记都试一遍，哪个能读就定哪个，后面的页不再换。
+    const tries = pageNo === 1 ? candidates : [loginType];
+    for (const candidate of tries) {
+      result = await qqMusicuCall(
+        'music.WeiyunMusic.WeiyunMusicRead', 'GetMatchAudio',
+        { uin: musicId, file_id: '', page_no: pageNo, page_size: QQ_CLOUD_PAGE_SIZE },
+        cookieHeader,
+        buildQQRadioComm(cookieHeader, device, candidate),
+        { ua: QQ_MUSICU_UA, cookie },
+      );
+      if (result.ok) { loginType = candidate; break; }
+    }
+    if (!result || !result.ok) {
+      noteLibraryStep('qq', 'cloud:error', {
+        pageNo, code: result ? result.code : 'none',
+        subcode: result ? result.subcode : undefined,
+        loginRequired: Boolean(result && result.loginRequired),
+      });
+      return result && result.loginRequired
+        ? qqAuthRequired('user-cloud')
+        : qqBridgeFailure('user-cloud', result ? result.code : 'none');
+    }
+    const data = result.data || {};
+    const list = Array.isArray(data.info_list) ? data.info_list : [];
+    if (total === undefined && typeof data.total === 'number'
+      && Number.isSafeInteger(data.total) && data.total >= 0) total = data.total;
+    entries.push(...list);
+    upstreamHasMore = data.has_more === 1 && list.length > 0;
+    if (entries.length >= offset + limit) break;
+  }
+
+  const count = Math.max(total ?? 0, entries.length);
+  const data = entries
+    .slice(offset, offset + limit)
+    .filter((entry) => entry && typeof entry === 'object')
+    .map(qqCloudSongOf);
+  const end = Math.min(offset + limit, entries.length);
+  noteLibraryStep('qq', 'cloud:result', {
+    count, listed: data.length,
+    playable: data.filter((entry) => entry.playable).length,
+  });
+  return {
+    code: 0,
+    data,
+    count,
+    hasMore: end < count || (upstreamHasMore && end >= entries.length),
+  };
+}
+
+
 /** 私人 FM（猜你喜欢）。上游实测 num 再大也只回 5 首，参数照抄。 */
 export async function handleQQGuessYouLike(cookieHeader) {
   const device = await getQQRadioDevice();
