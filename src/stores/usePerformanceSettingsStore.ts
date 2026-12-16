@@ -83,3 +83,11 @@ export const usePerformanceSettingsStore = create<PerformanceSettingsState>((set
 // Seed the document attribute from the stored preference at startup, so the first paint already
 // honours it (the CSS rule lives in index.css).
 applyBackdropBlurSetting(usePerformanceSettingsStore.getState().disableBackdropBlur);
+
+// The native side keeps its own copy of the Node switch (it must know before the web layer
+// loads) and only hears about changes when the toggle is flipped. If the two copies drift
+// apart (settings restored or synced in, native prefs cleared), the switch shows on while
+// every rpc answers node-disabled. Push the stored choice down once at startup to re-sync.
+void import('../mods/android/androidNodeBridge')
+    .then(bridge => bridge.setAndroidNodeServiceEnabled(usePerformanceSettingsStore.getState().nodeServiceEnabled))
+    .catch(() => undefined);
