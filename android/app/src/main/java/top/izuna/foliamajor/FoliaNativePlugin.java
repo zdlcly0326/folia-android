@@ -590,7 +590,8 @@ public class FoliaNativePlugin extends Plugin {
             if (bodyBase64 != null && !bodyBase64.isEmpty()) {
                 body = RequestBody.create(MediaType.parse("application/octet-stream"), Base64.decode(bodyBase64, Base64.DEFAULT));
             } else if (bodyText != null && !bodyText.isEmpty()) {
-                MediaType mediaType = MediaType.parse(headers == null ? null : headers.optString("content-type", null));
+                String contentType = headerValue(headers, "content-type");
+                MediaType mediaType = contentType == null ? null : MediaType.parse(contentType);
                 body = RequestBody.create(mediaType, bodyText);
             }
             String requestMethod = method == null ? "GET" : method;
@@ -655,9 +656,26 @@ public class FoliaNativePlugin extends Plugin {
                 result.put("bodyBase64", Base64.encodeToString(bytes, Base64.NO_WRAP));
                 call.resolve(result);
             }
-        } catch (IOException | IllegalArgumentException error) {
+        } catch (IOException | RuntimeException error) {
+            // RuntimeException included: an uncaught NPE here (e.g. OkHttp's
+            // non-null MediaType.parse) kills the whole app from the
+            // CapacitorPlugins thread instead of rejecting the call.
             call.reject(error.getMessage(), error);
         }
+    }
+
+    /** 大小写不敏感地取请求头的值；HTTP 头名不分大小写，JSON 键却是原样保留的。 */
+    private static String headerValue(JSObject headers, String name) {
+        if (headers == null || name == null) return null;
+        Iterator<String> names = headers.keys();
+        while (names.hasNext()) {
+            String headerName = names.next();
+            if (name.equalsIgnoreCase(headerName)) {
+                Object value = headers.opt(headerName);
+                return value == null ? null : String.valueOf(value);
+            }
+        }
+        return null;
     }
 
     /** JS 传过来的请求头有没有这一条；HTTP 头名不分大小写，JSON 键却是原样保留的。 */

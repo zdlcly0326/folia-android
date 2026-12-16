@@ -601,8 +601,16 @@ const invokeAndroidSecrets = async (
         }
         case 'declare': return { ok: true, result: undefined };
         case 'state': {
-            const keys = Array.isArray(key) ? key : [];
-            return { ok: true, result: Object.fromEntries(keys.map(name => [name, Boolean(data[name])])) };
+            // Contract is ModSecretsState { persistent, stored: string[] } (desktop
+            // modSecrets.cjs); returning a plain object here black-screens the mod
+            // settings page when it reads state.stored.includes(...).
+            return {
+                ok: true,
+                result: {
+                    persistent: true,
+                    stored: Object.keys(data).filter(name => Boolean(data[name])).sort(),
+                },
+            };
         }
         default: return { ok: false, error: 'unsupported-secret-operation' };
     }
