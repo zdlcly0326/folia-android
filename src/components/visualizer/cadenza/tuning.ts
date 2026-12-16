@@ -1,6 +1,6 @@
 import { DEFAULT_CADENZA_TUNING, type CadenzaTuning } from '../../../types';
 import { normalizeLyricRenderOverride } from '../../../utils/lyricRenderQuality';
-import { defineVisualizerTuning, type StoredTuningFields } from '../tuningDefinition';
+import { defineVisualizerTuning, modNumber, type StoredTuningFields } from '../tuningDefinition';
 
 // src/components/visualizer/cadenza/tuning.ts
 // Cadenza's tuning: its defaults, the settings store fields it lives in, where it is stored and
@@ -13,6 +13,15 @@ declare module '../tuningDefinition' {
 export default defineVisualizerTuning<CadenzaTuning>({
     mode: 'cadenza',
     defaults: DEFAULT_CADENZA_TUNING,
+    // Open to mods (folium.visualizer.setTuning): the panel shows none of these,
+    // but a director mod tuning a song needs them. beamIntensity stays closed
+    // (the beam is gone) and render is the user's picture-cost setting.
+    modKeys: {
+        fontScale: modNumber(0.5, 2),
+        widthRatio: modNumber(0.3, 1),
+        motionAmount: modNumber(0, 3),
+        glowIntensity: modNumber(0, 3),
+    },
     settingsKey: 'cadenzaTuning',
     settingsSetterKey: 'handleSetCadenzaTuning',
     settingsResetterKey: 'handleResetCadenzaTuning',

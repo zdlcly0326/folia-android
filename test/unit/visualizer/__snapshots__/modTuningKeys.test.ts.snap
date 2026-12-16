@@ -2,6 +2,28 @@
 
 exports[`mod tuning keys > are pinned, so a renamed or dropped key is a visible change 1`] = `
 {
+  "cadenza": {
+    "fontScale": {
+      "max": 2,
+      "min": 0.5,
+      "type": "number",
+    },
+    "glowIntensity": {
+      "max": 3,
+      "min": 0,
+      "type": "number",
+    },
+    "motionAmount": {
+      "max": 3,
+      "min": 0,
+      "type": "number",
+    },
+    "widthRatio": {
+      "max": 1,
+      "min": 0.3,
+      "type": "number",
+    },
+  },
   "cappella": {
     "avatarSource": {
       "options": [
