@@ -17,6 +17,7 @@ import { segmentLyricLines } from '../../shared/lyricSegmentationService.mjs';
 import { expandLightOnlyTheme, resolveThemeSystemPrompt } from '../../shared/aiGenerationOptions.mjs';
 import { readAiGenerationRequestOptions } from '../stores/useAiGenerationSettingsStore';
 import { getAiAdapter, resolveAiConnection } from '../../shared/ai/providerRegistry.mjs';
+import { walkAttempts } from '../../shared/ai/attemptRunner.mjs';
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -243,24 +244,55 @@ const generateThemeWithDirectClient = async (
 
   if (settings.provider === 'openai') {
     const key = resolveDirectAiKey(settings.openaiApiKey);
-    const reply = await postDirectAiJson(
-      directOpenAiChatCompletionsUrl(settings.openaiApiUrl),
-      { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      {
-        model: settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL,
-        messages: [
-          { role: 'system', content: themeSystemPrompt },
-          { role: 'user', content: sourcePrompt },
-        ],
-        temperature,
-        response_format: { type: 'json_object' },
+    const model = settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL;
+    const url = directOpenAiChatCompletionsUrl(settings.openaiApiUrl);
+    // 思考开关开（默认）：不抑制，保持现状单次请求；关：走适配器抑制阶梯
+    // （百炼 enable_thinking:false、通用 reasoning_effort:none 等），参数被拒才往下走。
+    const thinkingEnabled = generationOptions.thinkingEnabled !== false;
+    const connection = resolveAiConnection({
+      AI_PROVIDER: 'openai',
+      OPENAI_API_URL: settings.openaiApiUrl,
+      OPENAI_API_MODEL: model,
+    }, { protocols: ['openai'] });
+    const adapter = getAiAdapter(connection.adapterId);
+    const attempts = thinkingEnabled || !adapter
+      ? [{ label: 'plain', reasoningOff: false, params: {}, knobs: [] as string[] }]
+      : adapter.attempts('theme', model);
+    const { result } = await walkAttempts({
+      adapter: adapter ?? { id: 'custom' },
+      task: 'theme',
+      url,
+      model,
+      attempts,
+      send: async (attempt: { params: Record<string, unknown> }) => {
+        const reply = await postDirectAiJson(
+          url,
+          { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          {
+            model,
+            messages: [
+              { role: 'system', content: themeSystemPrompt },
+              { role: 'user', content: sourcePrompt },
+            ],
+            temperature,
+            response_format: { type: 'json_object' },
+            ...attempt.params,
+          },
+        );
+        const payload = parseJsonText(reply.text);
+        return {
+          ok: reply.ok,
+          status: reply.status,
+          errorText: providerErrorOf(payload) || reply.text.slice(0, 300),
+          errorBody: reply.text.slice(0, 16 * 1024),
+          content: textOfOpenAiContent((payload as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content),
+        };
       },
-    );
-    const payload = parseJsonText(reply.text);
-    if (!reply.ok) {
-      throw new Error(`${DIRECT_AI_ERROR_PREFIX} (${reply.status}): ${providerErrorOf(payload) || reply.text.slice(0, 300)}`);
+    });
+    if (!result.ok) {
+      throw new Error(`${DIRECT_AI_ERROR_PREFIX} (${result.status}): ${result.errorText || `HTTP ${result.status}`}`);
     }
-    text = textOfOpenAiContent((payload as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content);
+    text = result.content ?? '';
   } else {
     const key = resolveDirectAiKey(settings.geminiApiKey);
     const reply = await postDirectAiJson(
@@ -269,7 +301,11 @@ const generateThemeWithDirectClient = async (
       {
         systemInstruction: { parts: [{ text: themeSystemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: sourcePrompt }] }],
-        generationConfig: { temperature, responseMimeType: 'application/json' },
+        generationConfig: {
+          temperature,
+          responseMimeType: 'application/json',
+          ...(generationOptions.thinkingEnabled === false ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
       },
     );
     const payload = parseJsonText(reply.text);
@@ -392,7 +428,7 @@ export const generateThemeFromLyrics = async (
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ lyricsText, ...options }),
+      body: JSON.stringify({ lyricsText, ...options, ...readAiGenerationRequestOptions() }),
     });
 
     if (!response.ok) {
@@ -475,7 +511,7 @@ export const requestLyricSegmentation = async (lines: string[], signal?: AbortSi
   const response = await fetch(SEGMENTATION_ROUTE, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lines }),
+    body: JSON.stringify({ lines, ...readAiGenerationRequestOptions() }),
     signal,
   });
 

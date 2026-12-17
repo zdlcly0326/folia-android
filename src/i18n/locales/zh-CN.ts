@@ -5619,6 +5619,8 @@ export default {
     "aiThemeGenerationEnabledDesc": "关闭后不再调用 AI 生成歌曲主题，改用封面取色。",
     "aiThemeLightOnly": "只生成浅色主题",
     "aiThemeLightOnlyDesc": "只让模型生成浅色一套，深色直接复制浅色，省约四成输出 token。不用深色模式时开。",
+    "aiThinkingEnabled": "思考",
+    "aiThinkingEnabledDesc": "开着模型会先思考再回答，主题生成更慢、更费额度；关掉会抑制思考，分词和主题都更快。",
     "aiCustomThemePrompt": "主题提示词",
     "aiCustomSegmentationPrompt": "分词提示词",
     "aiCustomThemePromptPlaceholder": "留空使用默认主题提示词；填了就用你的，返回 JSON 格式要求会自动补上。",

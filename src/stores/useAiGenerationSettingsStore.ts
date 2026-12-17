@@ -13,6 +13,7 @@ export const AI_THEME_GENERATION_ENABLED_KEY = 'ai_theme_generation_enabled';
 export const AI_THEME_LIGHT_ONLY_KEY = 'ai_theme_light_only';
 export const AI_CUSTOM_THEME_PROMPT_KEY = 'ai_custom_theme_prompt';
 export const AI_CUSTOM_SEGMENTATION_PROMPT_KEY = 'ai_custom_segmentation_prompt';
+export const AI_THINKING_ENABLED_KEY = 'ai_thinking_enabled';
 
 /** The built-in segmentation prompt, shown in the settings editor as the starting text. */
 export const DEFAULT_SEGMENTATION_PROMPT: string = buildSegmentationSystemPrompt();
@@ -22,10 +23,12 @@ export type AiGenerationSettingsState = {
     aiThemeLightOnly: boolean;
     customThemePrompt: string;
     customSegmentationPrompt: string;
+    aiThinkingEnabled: boolean;
     setAiThemeGenerationEnabled: (enabled: boolean) => void;
     setAiThemeLightOnly: (enabled: boolean) => void;
     setCustomThemePrompt: (prompt: string) => void;
     setCustomSegmentationPrompt: (prompt: string) => void;
+    setAiThinkingEnabled: (enabled: boolean) => void;
 };
 
 const savePrompt = (key: string, prompt: string) => {
@@ -41,6 +44,8 @@ export const useAiGenerationSettingsStore = create<AiGenerationSettingsState>((s
     aiThemeLightOnly: getStoredBoolean(AI_THEME_LIGHT_ONLY_KEY, false),
     customThemePrompt: readStoredString(AI_CUSTOM_THEME_PROMPT_KEY) ?? '',
     customSegmentationPrompt: readStoredString(AI_CUSTOM_SEGMENTATION_PROMPT_KEY) ?? '',
+    // 默认开：保持现状行为，用户拨关才抑制思考。
+    aiThinkingEnabled: getStoredBoolean(AI_THINKING_ENABLED_KEY, true),
     setAiThemeGenerationEnabled: (enabled) => {
         setStoredBoolean(AI_THEME_GENERATION_ENABLED_KEY, enabled);
         set({ aiThemeGenerationEnabled: enabled });
@@ -57,6 +62,10 @@ export const useAiGenerationSettingsStore = create<AiGenerationSettingsState>((s
         savePrompt(AI_CUSTOM_SEGMENTATION_PROMPT_KEY, prompt);
         set({ customSegmentationPrompt: prompt.trim() ? prompt : '' });
     },
+    setAiThinkingEnabled: (enabled) => {
+        setStoredBoolean(AI_THINKING_ENABLED_KEY, enabled);
+        set({ aiThinkingEnabled: enabled });
+    },
 }));
 
 /** The options every AI ask carries, read without subscribing (services/aiText). */
@@ -66,5 +75,6 @@ export const readAiGenerationRequestOptions = () => {
         lightOnlyTheme: state.aiThemeLightOnly,
         customThemePrompt: state.customThemePrompt.trim() || undefined,
         customSegmentationPrompt: state.customSegmentationPrompt.trim() || undefined,
+        thinkingEnabled: state.aiThinkingEnabled,
     };
 };

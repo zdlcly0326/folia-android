@@ -5619,6 +5619,8 @@ export default {
     "aiThemeGenerationEnabledDesc": "Mati berarti tema lagu tidak memakai AI; warna sampul yang dipakai.",
     "aiThemeLightOnly": "Buat tema terang saja",
     "aiThemeLightOnlyDesc": "Model hanya membuat tema terang, lalu disalin ke slot gelap; hemat sekitar 40% token keluaran.",
+    "aiThinkingEnabled": "Berpikir",
+    "aiThinkingEnabledDesc": "Saat aktif, model berpikir dulu sebelum menjawab sehingga tema lebih lambat dan boros. Matikan untuk menekan penalaran agar segmentasi dan tema lebih cepat.",
     "aiCustomThemePrompt": "Prompt tema",
     "aiCustomSegmentationPrompt": "Prompt segmentasi",
     "aiCustomThemePromptPlaceholder": "Kosong memakai prompt tema bawaan. Prompt Anda menggantikannya; syarat format JSON ditambahkan otomatis.",

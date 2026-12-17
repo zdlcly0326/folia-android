@@ -5619,6 +5619,8 @@ export default {
     "aiThemeGenerationEnabledDesc": "Off means no AI call for song themes; cover colors are used instead.",
     "aiThemeLightOnly": "Generate light theme only",
     "aiThemeLightOnlyDesc": "Ask the model for the light theme only and copy it into the dark slot, saving about 40% of output tokens. For listeners who never use dark mode.",
+    "aiThinkingEnabled": "Thinking",
+    "aiThinkingEnabledDesc": "When on, the model reasons before answering, so themes take longer and cost more. Turn it off to suppress reasoning for faster segmentation and themes.",
     "aiCustomThemePrompt": "Theme prompt",
     "aiCustomSegmentationPrompt": "Segmentation prompt",
     "aiCustomThemePromptPlaceholder": "Empty uses the built-in theme prompt. Yours replaces it; the JSON format requirement is appended automatically.",

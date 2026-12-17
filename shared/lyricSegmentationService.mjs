@@ -201,12 +201,16 @@ const runOpenAICompatible = async (lines, env, fetchImpl, generationOptions) => 
   const systemPrompt = resolveSegmentationSystemPrompt(buildSegmentationSystemPrompt(), generationOptions);
   const sourcePrompt = buildSegmentationSourcePrompt(lines);
 
+  // 思考开关开（默认）：不抑制，单次 plain 请求并给思考留预算；关：走适配器抑制阶梯。
+  const thinkingEnabled = !(generationOptions && generationOptions.thinkingEnabled === false);
   return runAttempts({
     adapter,
     task: 'segmentation',
     url: apiUrl,
     model,
-    attempts: adapter.attempts('segmentation', model),
+    attempts: thinkingEnabled
+      ? [Object.freeze({ label: 'plain', reasoningOff: false, params: Object.freeze({}), knobs: Object.freeze([]) })]
+      : adapter.attempts('segmentation', model),
     describeEmpty: (result) => describeEmpty(result.choice, result.usage, model, result.exhausted),
     fail: (message) => new SegmentationRequestError(message, 502),
     send: async (attempt) => {
@@ -239,7 +243,9 @@ const runGemini = async (lines, env, fetchImpl, generationOptions) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: resolveSegmentationSystemPrompt(buildSegmentationSystemPrompt(), generationOptions) }] },
         contents: [{ parts: [{ text: buildSegmentationSourcePrompt(lines) }] }],
-        generationConfig: SEGMENTATION_GEMINI_GENERATION_CONFIG,
+        generationConfig: (generationOptions && generationOptions.thinkingEnabled === false)
+          ? SEGMENTATION_GEMINI_GENERATION_CONFIG
+          : { ...SEGMENTATION_GEMINI_GENERATION_CONFIG, thinkingConfig: undefined },
       }),
       signal: timeoutSignal(DEFAULT_AI_TIMEOUT_MS),
     });

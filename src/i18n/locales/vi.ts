@@ -5619,6 +5619,8 @@ export default {
     "aiThemeGenerationEnabledDesc": "Tắt thì chủ đề bài hát không gọi AI; dùng màu bìa thay thế.",
     "aiThemeLightOnly": "Chỉ tạo chủ đề sáng",
     "aiThemeLightOnlyDesc": "Chỉ yêu cầu chủ đề sáng rồi sao chép sang ô tối, tiết kiệm khoảng 40% token đầu ra.",
+    "aiThinkingEnabled": "Suy luận",
+    "aiThinkingEnabledDesc": "Khi bật, mô hình suy luận trước khi trả lời nên tạo chủ đề chậm và tốn hơn. Tắt để chặn suy luận, phân đoạn và chủ đề nhanh hơn.",
     "aiCustomThemePrompt": "Prompt chủ đề",
     "aiCustomSegmentationPrompt": "Prompt tách từ",
     "aiCustomThemePromptPlaceholder": "Để trống dùng prompt chủ đề mặc định. Prompt của bạn thay thế nó; yêu cầu định dạng JSON được tự động thêm.",

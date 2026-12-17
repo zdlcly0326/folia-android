@@ -18,6 +18,7 @@ const O = {
     lightOnly: option(GENERATION, 'aiThemeLightOnly', 'options.aiThemeLightOnly'),
     themePrompt: option(GENERATION, 'aiCustomThemePrompt', 'options.aiCustomThemePrompt'),
     segmentationPrompt: option(GENERATION, 'aiCustomSegmentationPrompt', 'options.aiCustomSegmentationPrompt'),
+    thinking: option(GENERATION, 'aiThinkingEnabled', 'options.aiThinkingEnabled'),
 };
 export const AI_GENERATION_OPTIONS: SettingsOptionDef[] = Object.values(O);
 
@@ -62,10 +63,12 @@ const AiGenerationSettings: React.FC = () => {
         lightOnly: state.aiThemeLightOnly,
         customThemePrompt: state.customThemePrompt,
         customSegmentationPrompt: state.customSegmentationPrompt,
+        thinkingEnabled: state.aiThinkingEnabled,
         setThemeEnabled: state.setAiThemeGenerationEnabled,
         setLightOnly: state.setAiThemeLightOnly,
         setCustomThemePrompt: state.setCustomThemePrompt,
         setCustomSegmentationPrompt: state.setCustomSegmentationPrompt,
+        setThinkingEnabled: state.setAiThinkingEnabled,
     })));
 
     return (
@@ -75,6 +78,9 @@ const AiGenerationSettings: React.FC = () => {
             </Row>
             <Row option={O.lightOnly} hint={t('options.aiThemeLightOnlyDesc')} disabled={!settings.themeEnabled}>
                 <Toggle checked={settings.lightOnly} onChange={settings.setLightOnly} />
+            </Row>
+            <Row option={O.thinking} hint={t('options.aiThinkingEnabledDesc')}>
+                <Toggle checked={settings.thinkingEnabled} onChange={settings.setThinkingEnabled} />
             </Row>
             <PromptEditor
                 optionDef={O.themePrompt}

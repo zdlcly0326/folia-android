@@ -34,6 +34,8 @@ export const readAiGenerationOptions = (body) => ({
     lightOnlyTheme: Boolean(body && body.lightOnlyTheme),
     customThemePrompt: readCustomPrompt(body && body.customThemePrompt),
     customSegmentationPrompt: readCustomPrompt(body && body.customSegmentationPrompt),
+    // 默认开（保持现状）；只有明确传 false 才抑制思考。
+    thinkingEnabled: !(body && body.thinkingEnabled === false),
 });
 
 /** The system prompt to send: the custom one where given, plus the light-only override. */
