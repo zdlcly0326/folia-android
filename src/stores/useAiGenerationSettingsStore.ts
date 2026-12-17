@@ -14,6 +14,7 @@ export const AI_THEME_LIGHT_ONLY_KEY = 'ai_theme_light_only';
 export const AI_CUSTOM_THEME_PROMPT_KEY = 'ai_custom_theme_prompt';
 export const AI_CUSTOM_SEGMENTATION_PROMPT_KEY = 'ai_custom_segmentation_prompt';
 export const AI_THINKING_ENABLED_KEY = 'ai_thinking_enabled';
+export const AI_AUTO_SWITCH_MODEL_KEY = 'ai_auto_switch_model';
 
 /** The built-in segmentation prompt, shown in the settings editor as the starting text. */
 export const DEFAULT_SEGMENTATION_PROMPT: string = buildSegmentationSystemPrompt();
@@ -25,11 +26,14 @@ export type AiGenerationSettingsState = {
     customSegmentationPrompt: string;
     /** null = never touched: legacy behaviour (segmentation suppressed, theme not). */
     aiThinkingEnabled: boolean | null;
+    /** 额度用完自动换模型：默认开，用户明确要的，关掉才只用选定的模型。 */
+    aiAutoSwitchModel: boolean;
     setAiThemeGenerationEnabled: (enabled: boolean) => void;
     setAiThemeLightOnly: (enabled: boolean) => void;
     setCustomThemePrompt: (prompt: string) => void;
     setCustomSegmentationPrompt: (prompt: string) => void;
     setAiThinkingEnabled: (enabled: boolean) => void;
+    setAiAutoSwitchModel: (enabled: boolean) => void;
 };
 
 const savePrompt = (key: string, prompt: string) => {
@@ -66,9 +70,14 @@ export const useAiGenerationSettingsStore = create<AiGenerationSettingsState>((s
         savePrompt(AI_CUSTOM_SEGMENTATION_PROMPT_KEY, prompt);
         set({ customSegmentationPrompt: prompt.trim() ? prompt : '' });
     },
+    aiAutoSwitchModel: getStoredBoolean(AI_AUTO_SWITCH_MODEL_KEY, true),
     setAiThinkingEnabled: (enabled) => {
         setStoredBoolean(AI_THINKING_ENABLED_KEY, enabled);
         set({ aiThinkingEnabled: enabled });
+    },
+    setAiAutoSwitchModel: (enabled) => {
+        setStoredBoolean(AI_AUTO_SWITCH_MODEL_KEY, enabled);
+        set({ aiAutoSwitchModel: enabled });
     },
 }));
 

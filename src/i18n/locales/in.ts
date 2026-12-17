@@ -5621,6 +5621,8 @@ export default {
     "aiThemeLightOnlyDesc": "Model hanya membuat tema terang, lalu disalin ke slot gelap; hemat sekitar 40% token keluaran.",
     "aiThinkingEnabled": "Berpikir",
     "aiThinkingEnabledDesc": "Saat aktif, model berpikir dulu sebelum menjawab sehingga tema lebih lambat dan boros. Matikan untuk menekan penalaran agar segmentasi dan tema lebih cepat.",
+    "aiAutoSwitchModel": "Ganti model otomatis saat kuota habis",
+    "aiAutoSwitchModelDesc": "Saat model saat ini kehabisan kuota atau dibatasi, otomatis lanjut dengan model teks murah dan cepat dari daftar penyedia, untuk segmentasi dan tema.",
     "aiCustomThemePrompt": "Prompt tema",
     "aiCustomSegmentationPrompt": "Prompt segmentasi",
     "aiCustomThemePromptPlaceholder": "Kosong memakai prompt tema bawaan. Prompt Anda menggantikannya; syarat format JSON ditambahkan otomatis.",

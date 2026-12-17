@@ -15,7 +15,7 @@ import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
 import { segmentLyricLines } from '../../shared/lyricSegmentationService.mjs';
 import { expandLightOnlyTheme, resolveThemeSystemPrompt } from '../../shared/aiGenerationOptions.mjs';
-import { readAiGenerationRequestOptions } from '../stores/useAiGenerationSettingsStore';
+import { readAiGenerationRequestOptions, useAiGenerationSettingsStore } from '../stores/useAiGenerationSettingsStore';
 import { getAiAdapter, resolveAiConnection } from '../../shared/ai/providerRegistry.mjs';
 import { walkAttempts } from '../../shared/ai/attemptRunner.mjs';
 export {
@@ -94,7 +94,21 @@ const requestDirectLyricSegmentation = async (lines: string[]): Promise<unknown>
         OPENAI_API_MODEL: settings.openaiApiModel,
         GEMINI_API_MODEL: AI_CLIENT_GEMINI_MODEL,
     };
-    return await segmentLyricLines(lines, env, bridgedAiFetch, readAiGenerationRequestOptions());
+    // Gemini 是固定模型没有列表可换；OpenAI 兼容路径额度用完自动换模型。
+    if (settings.provider !== 'openai') {
+        return await segmentLyricLines(lines, env, bridgedAiFetch, readAiGenerationRequestOptions());
+    }
+    return await withAiModelFallback({
+        endpoint: directOpenAiChatCompletionsUrl(settings.openaiApiUrl),
+        primaryModel: settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL,
+        apiKey: settings.openaiApiKey,
+        apiUrl: settings.openaiApiUrl,
+        taskLabel: '分词',
+        tryModel: async (model) => ({
+            ok: true,
+            value: await segmentLyricLines(lines, { ...env, OPENAI_API_MODEL: model }, bridgedAiFetch, readAiGenerationRequestOptions()),
+        }),
+    });
 };
 
 const getErrorMessage = (error: unknown) => {
@@ -102,6 +116,119 @@ const getErrorMessage = (error: unknown) => {
     return error.message;
   }
   return String(error ?? '');
+};
+
+// ---------------------------------------------------------------------------
+// 额度用完自动换模型（安卓直连）：主模型遇额度/限流错误时，拉服务商 /models
+// 列表按便宜快优先逐个试；本次会话已用完的模型记住不再重试，换成的模型下次
+// 直接先用。401 密钥无效、参数错等非额度错误不切，原样抛给用户看。
+// ---------------------------------------------------------------------------
+
+const exhaustedAiModels = new Set<string>();
+const preferredAiModelByEndpoint = new Map<string, string>();
+const AI_AUTO_SWITCH_MAX_TRIES = 8;
+
+const aiAutoSwitchEnabled = () => useAiGenerationSettingsStore.getState().aiAutoSwitchModel;
+
+const QUOTA_ERROR_TEXT = /quota|insufficient|billing|payment required|rate.?limit|too many requests|exceeded|余额|额度|欠费|限流|免费额度|用量上限|调用上限/i;
+
+/** 402/429 直接算额度/限流；403 只认带额度字样的；401 永远不切。 */
+export const isAiQuotaError = (status: number | undefined, text: string): boolean => {
+    if (status === 401) return false;
+    if (status === 402 || status === 429) return true;
+    return QUOTA_ERROR_TEXT.test(text);
+};
+
+/** 从错误信息里抠 HTTP 状态（分词路径把状态写在信息里）。 */
+const statusFromErrorText = (text: string): number | undefined => {
+    const match = text.match(/\((\d{3})\)/) ?? text.match(/\bHTTP\s*(\d{3})\b/i);
+    return match ? Number(match[1]) : undefined;
+};
+
+const NON_TEXT_MODEL = /image|video|audio|tts|asr|whisper|embedding|rerank|moderation|ocr|wan\d|seedance|flux|stable-diffusion|dall|vision|-vl\b|vl-|paint|music|voice|speech/i;
+
+/** 便宜快优先：同系列 flash 最前，其次 flash/turbo/lite/mini，大模型和思考模型靠后。 */
+export const rankFallbackModels = (ids: string[], primary: string): string[] => {
+    const family = primary.toLowerCase().split(/[-_/]/)[0];
+    const score = (id: string): number => {
+        const lower = id.toLowerCase();
+        let value = 100;
+        if (family && lower.startsWith(family)) value -= 40;
+        if (/flash/.test(lower)) value -= 30;
+        if (/turbo|lite|mini|small|nano|air/.test(lower)) value -= 15;
+        if (/qwen|deepseek|glm|kimi|moonshot/.test(lower)) value -= 10;
+        if (/max|plus|pro|ultra|large|opus|reasoner|thinking|-r1\b/.test(lower)) value += 35;
+        const size = lower.match(/(\d+(?:\.\d+)?)b\b/);
+        if (size) value += Math.min(30, Number(size[1]) / 4);
+        return value;
+    };
+    return ids
+        .filter(id => id && id !== primary && !NON_TEXT_MODEL.test(id))
+        .sort((a, b) => score(a) - score(b) || a.localeCompare(b));
+};
+
+/**
+ * 按顺序试模型：先选定模型（或本次会话已换成的），额度错误就拉列表逐个换，
+ * 成功记住；非额度错误立刻抛。tryModel 返回 {ok} 或抛错，两种都处理。
+ */
+const withAiModelFallback = async <T,>(options: {
+    endpoint: string;
+    primaryModel: string;
+    apiKey: string;
+    apiUrl: string;
+    taskLabel: string;
+    tryModel: (model: string) => Promise<{ ok: boolean; status?: number; errorText?: string; value?: T }>;
+}): Promise<T> => {
+    const { endpoint, primaryModel, taskLabel, tryModel } = options;
+    const keyOf = (model: string) => `${endpoint}|${model}`;
+    if (!aiAutoSwitchEnabled()) {
+        const result = await tryModel(primaryModel);
+        if (result.ok) return result.value as T;
+        throw new Error(result.errorText || `AI request failed (${result.status ?? '?'})`);
+    }
+    const preferred = preferredAiModelByEndpoint.get(endpoint);
+    const queue: string[] = [];
+    if (preferred && preferred !== primaryModel && !exhaustedAiModels.has(keyOf(preferred))) queue.push(preferred);
+    if (!exhaustedAiModels.has(keyOf(primaryModel))) queue.push(primaryModel);
+    if (!queue.length) queue.push(primaryModel);
+    let candidatesLoaded = false;
+    let lastError: Error | null = null;
+    let tries = 0;
+    while (queue.length && tries < AI_AUTO_SWITCH_MAX_TRIES) {
+        const model = queue.shift() as string;
+        tries += 1;
+        let result: { ok: boolean; status?: number; errorText?: string; value?: T };
+        try {
+            result = await tryModel(model);
+        } catch (error) {
+            const message = getErrorMessage(error);
+            result = { ok: false, status: statusFromErrorText(message), errorText: message };
+            if (!isAiQuotaError(result.status, message)) throw error;
+        }
+        if (result.ok) {
+            if (model !== primaryModel) preferredAiModelByEndpoint.set(endpoint, model);
+            return result.value as T;
+        }
+        const errorText = result.errorText || `AI request failed (${result.status ?? '?'})`;
+        if (!isAiQuotaError(result.status, errorText)) {
+            throw new Error(errorText);
+        }
+        exhaustedAiModels.add(keyOf(model));
+        lastError = new Error(errorText);
+        if (!candidatesLoaded) {
+            candidatesLoaded = true;
+            const listed = await fetchDirectAiModels({
+                provider: 'openai', apiKey: options.apiKey, apiUrl: options.apiUrl, model: primaryModel,
+            }).catch(() => null);
+            const ids = listed?.ok && listed.models ? listed.models.map(entry => entry.id) : (listed?.suggestedModels ?? []);
+            for (const candidate of rankFallbackModels(ids, primaryModel)) {
+                if (!exhaustedAiModels.has(keyOf(candidate)) && !queue.includes(candidate)) queue.push(candidate);
+            }
+        }
+        const next = queue.find(candidate => !exhaustedAiModels.has(keyOf(candidate)));
+        if (next) console.warn(`[AiAutoSwitch] ${taskLabel}：模型 ${model} 额度用完/限流，自动切换到 ${next}`);
+    }
+    throw lastError ?? new Error('AI request failed: all candidate models exhausted');
 };
 
 // ---------------------------------------------------------------------------
@@ -244,55 +371,67 @@ const generateThemeWithDirectClient = async (
 
   if (settings.provider === 'openai') {
     const key = resolveDirectAiKey(settings.openaiApiKey);
-    const model = settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL;
+    const primaryModel = settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL;
     const url = directOpenAiChatCompletionsUrl(settings.openaiApiUrl);
     // 主题现状不抑制：没拨过或拨开都保持单次请求；拨关才走适配器抑制阶梯
     // （百炼 enable_thinking:false、通用 reasoning_effort:none 等），参数被拒才往下走。
     const thinkingEnabled = generationOptions.thinkingEnabled !== false;
-    const connection = resolveAiConnection({
-      AI_PROVIDER: 'openai',
-      OPENAI_API_URL: settings.openaiApiUrl,
-      OPENAI_API_MODEL: model,
-    }, { protocols: ['openai'] });
-    const adapter = getAiAdapter(connection.adapterId);
-    const attempts = thinkingEnabled || !adapter
-      ? [{ label: 'plain', reasoningOff: false, params: {}, knobs: [] as string[] }]
-      : adapter.attempts('theme', model);
-    const { result } = await walkAttempts({
-      adapter: adapter ?? { id: 'custom' },
-      task: 'theme',
-      url,
-      model,
-      attempts,
-      send: async (attempt: { params: Record<string, unknown> }) => {
-        const reply = await postDirectAiJson(
+    text = await withAiModelFallback({
+      endpoint: url,
+      primaryModel,
+      apiKey: key,
+      apiUrl: settings.openaiApiUrl,
+      taskLabel: '主题',
+      tryModel: async (model) => {
+        const connection = resolveAiConnection({
+          AI_PROVIDER: 'openai',
+          OPENAI_API_URL: settings.openaiApiUrl,
+          OPENAI_API_MODEL: model,
+        }, { protocols: ['openai'] });
+        const adapter = getAiAdapter(connection.adapterId);
+        const attempts = thinkingEnabled || !adapter
+          ? [{ label: 'plain', reasoningOff: false, params: {}, knobs: [] as string[] }]
+          : adapter.attempts('theme', model);
+        const { result } = await walkAttempts({
+          adapter: adapter ?? { id: 'custom' },
+          task: 'theme',
           url,
-          { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-          {
-            model,
-            messages: [
-              { role: 'system', content: themeSystemPrompt },
-              { role: 'user', content: sourcePrompt },
-            ],
-            temperature,
-            response_format: { type: 'json_object' },
-            ...attempt.params,
+          model,
+          attempts,
+          send: async (attempt: { params: Record<string, unknown> }) => {
+            const reply = await postDirectAiJson(
+              url,
+              { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+              {
+                model,
+                messages: [
+                  { role: 'system', content: themeSystemPrompt },
+                  { role: 'user', content: sourcePrompt },
+                ],
+                temperature,
+                response_format: { type: 'json_object' },
+                ...attempt.params,
+              },
+            );
+            const payload = parseJsonText(reply.text);
+            return {
+              ok: reply.ok,
+              status: reply.status,
+              errorText: providerErrorOf(payload) || reply.text.slice(0, 300),
+              errorBody: reply.text.slice(0, 16 * 1024),
+              content: textOfOpenAiContent((payload as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content),
+            };
           },
-        );
-        const payload = parseJsonText(reply.text);
-        return {
-          ok: reply.ok,
-          status: reply.status,
-          errorText: providerErrorOf(payload) || reply.text.slice(0, 300),
-          errorBody: reply.text.slice(0, 16 * 1024),
-          content: textOfOpenAiContent((payload as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content),
-        };
+        });
+        return result.ok
+          ? { ok: true, value: result.content ?? '' }
+          : {
+            ok: false,
+            status: result.status,
+            errorText: `${DIRECT_AI_ERROR_PREFIX} (${result.status}): ${result.errorText || `HTTP ${result.status}`}`,
+          };
       },
     });
-    if (!result.ok) {
-      throw new Error(`${DIRECT_AI_ERROR_PREFIX} (${result.status}): ${result.errorText || `HTTP ${result.status}`}`);
-    }
-    text = result.content ?? '';
   } else {
     const key = resolveDirectAiKey(settings.geminiApiKey);
     const reply = await postDirectAiJson(

@@ -19,6 +19,7 @@ const O = {
     themePrompt: option(GENERATION, 'aiCustomThemePrompt', 'options.aiCustomThemePrompt'),
     segmentationPrompt: option(GENERATION, 'aiCustomSegmentationPrompt', 'options.aiCustomSegmentationPrompt'),
     thinking: option(GENERATION, 'aiThinkingEnabled', 'options.aiThinkingEnabled'),
+    autoSwitch: option(GENERATION, 'aiAutoSwitchModel', 'options.aiAutoSwitchModel'),
 };
 export const AI_GENERATION_OPTIONS: SettingsOptionDef[] = Object.values(O);
 
@@ -64,11 +65,13 @@ const AiGenerationSettings: React.FC = () => {
         customThemePrompt: state.customThemePrompt,
         customSegmentationPrompt: state.customSegmentationPrompt,
         thinkingEnabled: state.aiThinkingEnabled !== false,
+        autoSwitchModel: state.aiAutoSwitchModel,
         setThemeEnabled: state.setAiThemeGenerationEnabled,
         setLightOnly: state.setAiThemeLightOnly,
         setCustomThemePrompt: state.setCustomThemePrompt,
         setCustomSegmentationPrompt: state.setCustomSegmentationPrompt,
         setThinkingEnabled: state.setAiThinkingEnabled,
+        setAutoSwitchModel: state.setAiAutoSwitchModel,
     })));
 
     return (
@@ -81,6 +84,9 @@ const AiGenerationSettings: React.FC = () => {
             </Row>
             <Row option={O.thinking} hint={t('options.aiThinkingEnabledDesc')}>
                 <Toggle checked={settings.thinkingEnabled} onChange={settings.setThinkingEnabled} />
+            </Row>
+            <Row option={O.autoSwitch} hint={t('options.aiAutoSwitchModelDesc')}>
+                <Toggle checked={settings.autoSwitchModel} onChange={settings.setAutoSwitchModel} />
             </Row>
             <PromptEditor
                 optionDef={O.themePrompt}

@@ -5621,6 +5621,8 @@ export default {
     "aiThemeLightOnlyDesc": "Ask the model for the light theme only and copy it into the dark slot, saving about 40% of output tokens. For listeners who never use dark mode.",
     "aiThinkingEnabled": "Thinking",
     "aiThinkingEnabledDesc": "When on, the model reasons before answering, so themes take longer and cost more. Turn it off to suppress reasoning for faster segmentation and themes.",
+    "aiAutoSwitchModel": "Auto-switch model when quota runs out",
+    "aiAutoSwitchModelDesc": "When the current model runs out of quota or is rate-limited, automatically continue with a cheap, fast text model from the provider list, for both segmentation and themes.",
     "aiCustomThemePrompt": "Theme prompt",
     "aiCustomSegmentationPrompt": "Segmentation prompt",
     "aiCustomThemePromptPlaceholder": "Empty uses the built-in theme prompt. Yours replaces it; the JSON format requirement is appended automatically.",

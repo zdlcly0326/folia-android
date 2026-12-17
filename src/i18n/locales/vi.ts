@@ -5621,6 +5621,8 @@ export default {
     "aiThemeLightOnlyDesc": "Chỉ yêu cầu chủ đề sáng rồi sao chép sang ô tối, tiết kiệm khoảng 40% token đầu ra.",
     "aiThinkingEnabled": "Suy luận",
     "aiThinkingEnabledDesc": "Khi bật, mô hình suy luận trước khi trả lời nên tạo chủ đề chậm và tốn hơn. Tắt để chặn suy luận, phân đoạn và chủ đề nhanh hơn.",
+    "aiAutoSwitchModel": "Tự đổi mô hình khi hết hạn mức",
+    "aiAutoSwitchModelDesc": "Khi mô hình hiện tại hết hạn mức hoặc bị giới hạn, tự động tiếp tục bằng mô hình văn bản rẻ và nhanh trong danh sách nhà cung cấp, cho cả phân đoạn và chủ đề.",
     "aiCustomThemePrompt": "Prompt chủ đề",
     "aiCustomSegmentationPrompt": "Prompt tách từ",
     "aiCustomThemePromptPlaceholder": "Để trống dùng prompt chủ đề mặc định. Prompt của bạn thay thế nó; yêu cầu định dạng JSON được tự động thêm.",
