@@ -49,6 +49,19 @@ Hope this works.`;
         expect(parseAiThemeJsonInput(input)).toEqual(themeJson);
     });
 
+    it('expands a light-only answer into the dark slot', () => {
+        const parsed = parseAiThemeJsonInput(JSON.stringify({ light: themeJson.light }));
+        expect(parsed.light).toEqual(themeJson.light);
+        expect(parsed.dark).toEqual(themeJson.light);
+        expect(parsed.dark).not.toBe(parsed.light);
+    });
+
+    it('expands a bare theme object into both slots', () => {
+        const parsed = parseAiThemeJsonInput(JSON.stringify(themeJson.light));
+        expect(parsed.light).toEqual(themeJson.light);
+        expect(parsed.dark).toEqual(themeJson.light);
+    });
+
     it('rejects malformed JSON and non-theme objects', () => {
         expect(() => parseAiThemeJsonInput('{bad json')).toThrow('Invalid AI theme JSON format');
         expect(() => parseAiThemeJsonInput('{"theme":"missing dual shape"}')).toThrow('Invalid AI theme JSON format');

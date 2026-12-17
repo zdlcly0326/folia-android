@@ -7,9 +7,24 @@ const isRecord = (value: unknown): value is Record<string, unknown> => (
     Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 );
 
-const hasDualThemeShape = (value: unknown): value is Partial<DualTheme> => (
-    isRecord(value) && isRecord(value.light) && isRecord(value.dark)
-);
+const cloneTheme = (theme: Record<string, unknown>) => JSON.parse(JSON.stringify(theme)) as Record<string, unknown>;
+
+/**
+ * A parsed answer as a dual theme, or null where it is not one. Light-only generation asks the
+ * model for a single "light" key and no "dark" (shared/aiGenerationOptions), and a model may
+ * answer with the bare theme object; both fill the dark slot from the light half here, because
+ * the caller expands only after parsing and a light-only answer must survive the parse first.
+ */
+const asDualTheme = (value: unknown): Partial<DualTheme> | null => {
+    if (!isRecord(value)) return null;
+    if (isRecord(value.light)) {
+        return isRecord(value.dark) ? value : { ...value, dark: cloneTheme(value.light) };
+    }
+    if (!isRecord(value.dark) && typeof value.backgroundColor === 'string' && value.backgroundColor) {
+        return { light: value, dark: cloneTheme(value) } as Partial<DualTheme>;
+    }
+    return null;
+};
 
 const findBalancedJsonObject = (text: string) => {
     const start = text.indexOf('{');
@@ -72,9 +87,9 @@ export const parseAiThemeJsonInput = (input: string): Partial<DualTheme> => {
 
     for (const candidate of getJsonCandidates(input)) {
         try {
-            const parsed = JSON.parse(candidate);
-            if (hasDualThemeShape(parsed)) {
-                return parsed;
+            const dualTheme = asDualTheme(JSON.parse(candidate));
+            if (dualTheme) {
+                return dualTheme;
             }
         } catch (error) {
             lastError = error;
