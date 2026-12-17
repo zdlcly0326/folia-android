@@ -246,7 +246,7 @@ const generateThemeWithDirectClient = async (
     const key = resolveDirectAiKey(settings.openaiApiKey);
     const model = settings.openaiApiModel.trim() || DEFAULT_AI_CLIENT_MODEL;
     const url = directOpenAiChatCompletionsUrl(settings.openaiApiUrl);
-    // 思考开关开（默认）：不抑制，保持现状单次请求；关：走适配器抑制阶梯
+    // 主题现状不抑制：没拨过或拨开都保持单次请求；拨关才走适配器抑制阶梯
     // （百炼 enable_thinking:false、通用 reasoning_effort:none 等），参数被拒才往下走。
     const thinkingEnabled = generationOptions.thinkingEnabled !== false;
     const connection = resolveAiConnection({

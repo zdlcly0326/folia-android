@@ -23,7 +23,8 @@ export type AiGenerationSettingsState = {
     aiThemeLightOnly: boolean;
     customThemePrompt: string;
     customSegmentationPrompt: string;
-    aiThinkingEnabled: boolean;
+    /** null = never touched: legacy behaviour (segmentation suppressed, theme not). */
+    aiThinkingEnabled: boolean | null;
     setAiThemeGenerationEnabled: (enabled: boolean) => void;
     setAiThemeLightOnly: (enabled: boolean) => void;
     setCustomThemePrompt: (prompt: string) => void;
@@ -44,8 +45,11 @@ export const useAiGenerationSettingsStore = create<AiGenerationSettingsState>((s
     aiThemeLightOnly: getStoredBoolean(AI_THEME_LIGHT_ONLY_KEY, false),
     customThemePrompt: readStoredString(AI_CUSTOM_THEME_PROMPT_KEY) ?? '',
     customSegmentationPrompt: readStoredString(AI_CUSTOM_SEGMENTATION_PROMPT_KEY) ?? '',
-    // 默认开：保持现状行为，用户拨关才抑制思考。
-    aiThinkingEnabled: getStoredBoolean(AI_THINKING_ENABLED_KEY, true),
+    // 没拨过（null）保持现状：分词抑制、主题不抑制。拨关两者都抑制，拨开两者都思考。
+    aiThinkingEnabled: (() => {
+        const saved = readStoredString(AI_THINKING_ENABLED_KEY);
+        return saved === null ? null : saved === 'true';
+    })(),
     setAiThemeGenerationEnabled: (enabled) => {
         setStoredBoolean(AI_THEME_GENERATION_ENABLED_KEY, enabled);
         set({ aiThemeGenerationEnabled: enabled });
@@ -75,6 +79,6 @@ export const readAiGenerationRequestOptions = () => {
         lightOnlyTheme: state.aiThemeLightOnly,
         customThemePrompt: state.customThemePrompt.trim() || undefined,
         customSegmentationPrompt: state.customSegmentationPrompt.trim() || undefined,
-        thinkingEnabled: state.aiThinkingEnabled,
+        thinkingEnabled: state.aiThinkingEnabled ?? undefined,
     };
 };

@@ -63,7 +63,7 @@ const AiGenerationSettings: React.FC = () => {
         lightOnly: state.aiThemeLightOnly,
         customThemePrompt: state.customThemePrompt,
         customSegmentationPrompt: state.customSegmentationPrompt,
-        thinkingEnabled: state.aiThinkingEnabled,
+        thinkingEnabled: state.aiThinkingEnabled !== false,
         setThemeEnabled: state.setAiThemeGenerationEnabled,
         setLightOnly: state.setAiThemeLightOnly,
         setCustomThemePrompt: state.setCustomThemePrompt,
